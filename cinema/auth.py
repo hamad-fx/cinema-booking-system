@@ -11,16 +11,45 @@ SESSION_SECONDS = 7 * 24 * 3600
 
 
 def hash_password(password, salt=None):
+    if not isinstance(password, str):
+        raise TypeError('Password must be a string')
+
+    if not password:
+        raise ValueError('Password cannot be empty')
+
     salt = salt or secrets.token_bytes(16)
-    digest = hashlib.pbkdf2_hmac('sha256', password.encode(), salt, 310_000)
+
+    digest = hashlib.pbkdf2_hmac(
+        'sha256',
+        password.encode('utf-8'),
+        salt,
+        310_000
+    )
+
     return f'{salt.hex()}:{digest.hex()}'
 
 
 def verify_password(password, encoded):
+    if not isinstance(password, str) or not isinstance(encoded, str):
+        return False
+
     try:
         salt_hex, expected = encoded.split(':', 1)
-        actual = hash_password(password, bytes.fromhex(salt_hex)).split(':', 1)[1]
+
+        salt = bytes.fromhex(salt_hex)
+
+        if len(salt) != 16:
+            return False
+
+        actual = hashlib.pbkdf2_hmac(
+            'sha256',
+            password.encode('utf-8'),
+            salt,
+            310_000
+        ).hex()
+
         return hmac.compare_digest(actual, expected)
+
     except (ValueError, TypeError):
         return False
 
@@ -60,4 +89,13 @@ def logout(cookie_header):
     token = read_token(cookie_header)
     if token:
         with connect() as db:
-            db.execute('DELETE FROM sessions WHERE token_hash=?', (hashlib.sha256(token.encode()).hexdigest(),))
+            db.execute('DELETE FROM sessions WHERE token_hash=?',
+                       (hashlib.sha256(token.encode()).hexdigest(),))
+            
+
+
+def cleanup_expired_sessions():
+    with connect() as db:
+        cursor = db.execute('DELETE FROM sessions WHERE expires_at <= ?',
+                            (int(time.time()),))
+        return cursor.rowcount
