@@ -195,6 +195,17 @@ class CinemaIntegrationTests(unittest.TestCase):
         self.assertTrue(show['showtime_id'])
         self.assertGreaterEqual(self.request('GET','/api/admin/stats')['stats']['movies'],7)
 
+    def test_customer_cannot_create_admin_resources(self):
+        self.register()
+
+        self.request('POST', '/api/admin/movies', {}, 403)
+        self.request('POST', '/api/admin/showtimes', {}, 403)    
+    
+    def test_unauthenticated_user_cannot_access_admin_endpoints(self):
+        self.request('GET', '/api/admin/stats', expect=401, cookie='')
+
+        self.request('POST', '/api/admin/movies', {}, 401, cookie='')
+        self.request('POST', '/api/admin/showtimes', {}, 401, cookie='')        
 
 if __name__ == '__main__':
     unittest.main()
