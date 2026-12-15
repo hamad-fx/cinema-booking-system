@@ -3,3 +3,95 @@
 @media(max-width:950px){.nav{flex-wrap:wrap;justify-content:center;padding:12px 0;gap:8px}.grid{grid-template-columns:repeat(2,1fr)}.two-col{grid-template-columns:1fr}.sticky-side{position:static}.hero{padding:32px;grid-template-columns:1fr .4fr}.stats{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:620px){.shell{width:calc(100% - 26px)}.navlinks{order:3;width:100%;justify-content:center}.nav-link{padding:8px}.account-nav{margin-left:auto}.brand{font-size:17px}.hero{grid-template-columns:1fr;padding:27px;min-height:auto}.hero-art{display:none}.grid,.admin-forms{grid-template-columns:1fr}.panel{padding:17px}.seat{width:29px;height:29px}.seatrow{gap:4px}.aisle{width:7px}.movie-detail{align-items:flex-start}.mini-art{min-width:85px;height:110px;font-size:40px}.movie-detail h1{font-size:25px}.footer{flex-direction:column}.stats{gap:8px}.stat{padding:14px}.stat .big{font-size:22px}}
 @media print{body{background:white;color:black}.topbar,.footer,.actions,.no-print{display:none!important}.shell{width:100%}.ticket{border:2px solid black;box-shadow:none}body.printing #app>*:not(.ticket){display:none!important}}
+
+
+/* ================================
+   FAVORITES COLLECTION
+================================ */
+
+.favorites-hero {
+  margin: 29px 0 40px;
+  padding: 35px 38px;
+  background: linear-gradient(115deg, #291d32, #202b43 65%, #302038);
+  border: 1px solid #494054;
+  border-radius: 22px;
+  position: relative;
+  overflow: hidden;
+}
+
+.favorites-hero h1 {
+  font-size: clamp(34px, 5vw, 52px);
+  margin: 10px 0;
+  letter-spacing: -2px;
+}
+
+.favorites-hero h1 em {
+  color: #ff7082;
+  font-style: normal;
+}
+
+.favorites-hero > p {
+  margin-bottom: 25px;
+}
+
+.favorites-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 150px));
+  gap: 14px;
+  margin-top: 28px;
+}
+
+.favorite-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  background: #ffffff0b;
+  border: 1px solid #ffffff15;
+  border-radius: 12px;
+}
+
+.favorite-stat-number {
+  font-size: 27px;
+  font-weight: 900;
+  color: #ff8b9b;
+}
+
+.favorites-empty {
+  grid-column: 1 / -1;
+  padding: 55px 20px;
+}
+
+.favorites-empty h3 {
+  color: #fff;
+  margin: 12px 0 5px;
+}
+
+.favorites-empty p {
+  margin-bottom: 20px;
+}
+
+.empty-icon {
+  display: block;
+  font-size: 55px;
+  color: #ff8b9b;
+}
+
+@media (max-width: 620px) {
+  .favorites-hero {
+    padding: 25px 20px;
+  }
+
+  .favorites-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .favorite-stat {
+    padding: 10px 7px;
+  }
+
+  .favorite-stat-number {
+    font-size: 22px;
+  }
+}
