@@ -85,7 +85,7 @@ def get_seatmap(showtime_id):
         return {
             'showtime': as_dict(row),
             'occupied': occupied,
-            'vip_rows': ['E', 'F'],
+            'vip_rows': ['K', 'L'],
             'rows': list(SEAT_ROWS),
             'columns': 18,
             'row_columns': SEAT_ROW_COLUMNS
@@ -104,7 +104,7 @@ def calculate_quote(db, showtime_id, seats, snacks=None, promo=''):
         raise ServiceError('Showtime unavailable', 404)
 
     ticket_prices = {
-        s: show['base_price'] + (70 if s[0] in 'EF' else 0)
+        s: show['base_price'] + (70 if s[0] in 'KL' else 0)
         for s in seats
     }
 
