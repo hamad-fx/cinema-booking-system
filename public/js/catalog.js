@@ -1,24 +1,45 @@
-
-/** Member 1: browse movies, filtering, favorites and review discovery. */
+﻿
+/** Member 1: browse movies, favorites, watchlist and reviews. */
 import {api, esc} from './api.js';
 
-export async function showCatalog(state, nav, notify, favoritesOnly = false) {
+export async function showCatalog(
+  state,
+  nav,
+  notify,
+  favoritesOnly = false,
+  unused = false,
+  watchlistOnly = false
+) {
   const app = document.getElementById('app');
 
-  app.innerHTML = `${favoritesOnly ? `
+  if (!state.watchlist) state.watchlist = [];
+  if (!state.favorites) state.favorites = [];
+
+  const collectionOnly = favoritesOnly || watchlistOnly;
+
+  const collectionName = watchlistOnly ? 'Watchlist' : 'Favorites';
+
+  app.innerHTML = `${collectionOnly ? `
     <section class="favorites-hero">
       <span class="eyebrow">YOUR PERSONAL COLLECTION</span>
-      <h1>My <em>Favorites</em></h1>
-      <p class="muted">All the movies you love, collected in one place.</p>
+      <h1>My <em>${collectionName}</em></h1>
+      <p class="muted">
+        ${watchlistOnly
+          ? 'Keep track of the movies you want to watch.'
+          : 'All the movies you love, collected in one place.'}
+      </p>
+
       <div class="favorites-stats">
         <div class="favorite-stat">
-          <span class="favorite-stat-number" id="favorite-count">0</span>
+          <span class="favorite-stat-number" id="collection-count">0</span>
           <span class="muted small">Saved Movies</span>
         </div>
+
         <div class="favorite-stat">
           <span class="favorite-stat-number" id="favorite-average">0.0</span>
           <span class="muted small">Average Rating</span>
         </div>
+
         <div class="favorite-stat">
           <span class="favorite-stat-number" id="favorite-genres">0</span>
           <span class="muted small">Genres</span>
@@ -36,16 +57,30 @@ export async function showCatalog(state, nav, notify, favoritesOnly = false) {
       <div class="hero-art" aria-hidden="true">🎬</div>
     </section>
   `}
+
   <section class="section" id="catalog">
     <div class="title-row">
       <div>
-        <span class="eyebrow">${favoritesOnly ? 'YOUR COLLECTION' : 'NOW SHOWING'}</span>
-        <h2 class="section-title">${favoritesOnly ? 'Your Saved Movies' : 'Movies at CineVerse'}</h2>
-        <p class="muted small">${favoritesOnly
-          ? 'Your favorite movies, all together.'
-          : 'Discover movies and find your next cinema experience.'}</p>
+        <span class="eyebrow">
+          ${watchlistOnly ? 'YOUR WATCHLIST' : favoritesOnly ? 'YOUR COLLECTION' : 'NOW SHOWING'}
+        </span>
+
+        <h2 class="section-title">
+          ${watchlistOnly ? 'Movies to Watch' : favoritesOnly ? 'Your Saved Movies' : 'Movies at CineVerse'}
+        </h2>
+
+        <p class="muted small">
+          ${watchlistOnly
+            ? 'Your personal list of movies you plan to watch.'
+            : favoritesOnly
+              ? 'Your favorite movies, all together.'
+              : 'Discover movies and find your next cinema experience.'}
+        </p>
       </div>
-      <span class="chip">${favoritesOnly ? '♥ My Collection' : '🎟 Book your experience'}</span>
+
+      <span class="chip">
+        ${watchlistOnly ? '🎬 My Watchlist' : favoritesOnly ? '♥ My Collection' : '🎟 Book your experience'}
+      </span>
     </div>
 
     <div class="filters">
@@ -62,8 +97,8 @@ export async function showCatalog(state, nav, notify, favoritesOnly = false) {
           .join('')}
       </select>
 
-      ${favoritesOnly ? `
-        <select id="movie-sort" aria-label="Sort favorite movies">
+      ${collectionOnly ? `
+        <select id="movie-sort" aria-label="Sort collection">
           <option value="default">Default Order</option>
           <option value="title-asc">Title: A to Z</option>
           <option value="title-desc">Title: Z to A</option>
@@ -79,12 +114,15 @@ export async function showCatalog(state, nav, notify, favoritesOnly = false) {
         </select>
       `}
 
-      <button type="button" id="reset-filters" class="secondary">Reset Filters</button>
+      <button type="button" id="reset-filters" class="secondary">
+        Reset Filters
+      </button>
     </div>
 
     <p id="results-count" class="muted small"></p>
     <div id="movie-grid" class="grid"></div>
-  </section>`;
+  </section>
+  `;
 
   const exploreButton = document.getElementById('explore');
 
@@ -106,9 +144,13 @@ export async function showCatalog(state, nav, notify, favoritesOnly = false) {
 
     const genre = document.getElementById('movie-genre').value;
 
-    const rating = favoritesOnly
+    const rating = collectionOnly
       ? 0
       : Number(document.getElementById('movie-rating').value) || 0;
+
+    const savedIds = watchlistOnly
+      ? state.watchlist
+      : state.favorites;
 
     const movies = state.movies.filter(m => {
       const matchesSearch =
@@ -118,36 +160,40 @@ export async function showCatalog(state, nav, notify, favoritesOnly = false) {
 
       const matchesGenre = !genre || m.genre === genre;
       const matchesRating = Number(m.rating) >= rating;
-      const matchesFavorites =
-        !favoritesOnly || (state.favorites || []).includes(m.id);
+
+      const matchesCollection =
+        !collectionOnly || savedIds.includes(Number(m.id));
 
       return (
         matchesSearch &&
         matchesGenre &&
         matchesRating &&
-        matchesFavorites
+        matchesCollection
       );
     });
 
-    if (favoritesOnly) {
-      const favoriteMovies = state.movies.filter(
-        m => (state.favorites || []).includes(m.id)
+    if (collectionOnly) {
+      const collectionMovies = state.movies.filter(m =>
+        savedIds.includes(Number(m.id))
       );
 
-      const validRatings = favoriteMovies
+      const validRatings = collectionMovies
         .map(m => Number(m.rating))
         .filter(r => Number.isFinite(r) && r > 0);
 
       const averageRating = validRatings.length
-        ? (validRatings.reduce((sum, r) => sum + r, 0) / validRatings.length).toFixed(1)
+        ? (
+            validRatings.reduce((sum, r) => sum + r, 0) /
+            validRatings.length
+          ).toFixed(1)
         : '0.0';
 
       const genreCount = new Set(
-        favoriteMovies.map(m => m.genre).filter(Boolean)
+        collectionMovies.map(m => m.genre).filter(Boolean)
       ).size;
 
-      document.getElementById('favorite-count').textContent =
-        favoriteMovies.length;
+      document.getElementById('collection-count').textContent =
+        collectionMovies.length;
 
       document.getElementById('favorite-average').textContent =
         averageRating;
@@ -156,8 +202,8 @@ export async function showCatalog(state, nav, notify, favoritesOnly = false) {
         genreCount;
     }
 
-    const totalMovies = favoritesOnly
-      ? state.movies.filter(m => (state.favorites || []).includes(m.id)).length
+    const totalMovies = collectionOnly
+      ? state.movies.filter(m => savedIds.includes(Number(m.id))).length
       : state.movies.length;
 
     document.getElementById('results-count').textContent =
@@ -165,7 +211,7 @@ export async function showCatalog(state, nav, notify, favoritesOnly = false) {
 
     const displayedMovies = [...movies];
 
-    if (favoritesOnly) {
+    if (collectionOnly) {
       const sort = document.getElementById('movie-sort').value;
 
       if (sort === 'title-asc') {
@@ -188,50 +234,73 @@ export async function showCatalog(state, nav, notify, favoritesOnly = false) {
     }
 
     grid.innerHTML = displayedMovies.length
-      ? displayedMovies.map(m => `
-        <article class="card">
-          <div
-            class="poster"
-            style="--accent:${/^#[\da-f]{6}$/i.test(m.accent) ? m.accent : '#704e6c'}"
-          >
-            <span class="rating">★ ${esc(m.rating)}</span>
-            <span class="art">${esc(m.emoji)}</span>
-            <span class="poster-title">${esc(m.title)}</span>
-          </div>
+      ? displayedMovies.map(m => {
+          const isFavorite = state.favorites.includes(Number(m.id));
+          const isWatchlisted = state.watchlist.includes(Number(m.id));
 
-          <div class="card-body">
-            <h3>${esc(m.title)}</h3>
-            <p class="muted small">
-              ${esc(m.genre)} · ${m.duration} min
-            </p>
-            <p class="muted small">
-              ${esc(m.summary.slice(0, 78))}${m.summary.length > 78 ? '…' : ''}
-            </p>
-
-            <div class="card-actions">
-              <button class="primary" data-view="${m.id}">
-                View & Book →
-              </button>
-
-              <button
-                class="iconbtn ${(state.favorites || []).includes(m.id) ? 'liked' : ''}"
-                data-favorite="${m.id}"
-                aria-label="${(state.favorites || []).includes(m.id) ? 'Remove from favorites' : 'Add to favorites'}"
-                title="${(state.favorites || []).includes(m.id) ? 'Remove from favorites' : 'Add to favorites'}"
+          return `
+            <article class="card">
+              <div
+                class="poster"
+                style="--accent:${/^#[\da-f]{6}$/i.test(m.accent) ? m.accent : '#704e6c'}"
               >
-                ${(state.favorites || []).includes(m.id) ? '♥' : '♡'}
-              </button>
-            </div>
-          </div>
-        </article>
-      `).join('')
-      : `<div class="empty favorites-empty">
-          ${favoritesOnly
-            ? (totalMovies === 0
-              ? '<span class="empty-icon">♡</span><h3>Your collection is waiting!</h3><p>You haven’t saved any favorite movies yet.</p><button class="primary" id="browse-movies">Discover Movies</button>'
-              : 'No favorite movies match your search or filters.')
+                <span class="rating">★ ${esc(m.rating)}</span>
+                <span class="art">${esc(m.emoji)}</span>
+                <span class="poster-title">${esc(m.title)}</span>
+              </div>
+
+              <div class="card-body">
+                <h3>${esc(m.title)}</h3>
+
+                <p class="muted small">
+                  ${esc(m.genre)} · ${m.duration} min
+                </p>
+
+                <p class="muted small">
+                  ${esc((m.summary || '').slice(0, 78))}${(m.summary || '').length > 78 ? '…' : ''}
+                </p>
+
+                <div class="card-actions">
+                  <button class="primary" data-view="${m.id}">
+                    View & Book →
+                  </button>
+
+                  <button
+                    class="iconbtn ${isFavorite ? 'liked' : ''}"
+                    data-favorite="${m.id}"
+                    aria-label="${isFavorite ? 'Remove from favorites' : 'Add to favorites'}"
+                    title="${isFavorite ? 'Remove from favorites' : 'Add to favorites'}"
+                  >
+                    ${isFavorite ? '♥' : '♡'}
+                  </button>
+
+                  <button
+                    class="iconbtn ${isWatchlisted ? 'liked' : ''}"
+                    data-watchlist="${m.id}"
+                    aria-label="${isWatchlisted ? 'Remove from watchlist' : 'Add to watchlist'}"
+                    title="${isWatchlisted ? 'Remove from watchlist' : 'Add to watchlist'}"
+                  >
+                    ${isWatchlisted ? '✓' : '+'}
+                  </button>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('')
+      : `
+        <div class="empty favorites-empty">
+          ${collectionOnly
+            ? totalMovies === 0
+              ? `<span class="empty-icon">${watchlistOnly ? '🎬' : '♡'}</span>
+                 <h3>${watchlistOnly ? 'Your watchlist is empty!' : 'Your collection is waiting!'}</h3>
+                 <p>${watchlistOnly
+                   ? 'Add movies you want to watch later.'
+                   : 'You haven’t saved any favorite movies yet.'}</p>
+                 <button class="primary" id="browse-movies">Discover Movies</button>`
+              : 'No saved movies match your search or filters.'
             : 'No movies match your search.'}
-        </div>`;
+        </div>
+      `;
 
     const browseButton = document.getElementById('browse-movies');
 
@@ -246,9 +315,11 @@ export async function showCatalog(state, nav, notify, favoritesOnly = false) {
       };
     });
 
+    // FAVORITES BUTTON
     grid.querySelectorAll('[data-favorite]').forEach(button => {
       button.onclick = async () => {
         if (!state.user) {
+          state.afterLogin = favoritesOnly ? 'favorites' : 'home';
           notify('Log in to save favorites.');
           nav('login');
           return;
@@ -258,9 +329,54 @@ export async function showCatalog(state, nav, notify, favoritesOnly = false) {
           await api(`/favorites/${button.dataset.favorite}`, {});
 
           const fresh = await api('/favorites');
-          state.favorites = fresh.movie_ids;
+          state.favorites = fresh.movie_ids || [];
 
           draw();
+
+        } catch (e) {
+          notify(e.message);
+        }
+      };
+    });
+
+    // WATCHLIST BUTTON
+    grid.querySelectorAll('[data-watchlist]').forEach(button => {
+      button.onclick = async () => {
+        if (!state.user) {
+          state.afterLogin = watchlistOnly ? 'watchlist' : 'home';
+          notify('Log in to manage your watchlist.');
+          nav('login');
+          return;
+        }
+
+        try {
+          const movieId = Number(button.dataset.watchlist);
+          const alreadyAdded = state.watchlist.includes(movieId);
+
+          if (alreadyAdded) {
+            await api('/watchlist/remove', {
+              movie_id: movieId
+            });
+          } else {
+            await api('/watchlist', {
+              movie_id: movieId
+            });
+          }
+
+          const fresh = await api('/watchlist');
+
+          state.watchlist = (fresh.watchlist || []).map(movie =>
+            Number(movie.id)
+          );
+
+          notify(
+            state.watchlist.includes(movieId)
+              ? 'Added to your watchlist!'
+              : 'Removed from your watchlist.'
+          );
+
+          draw();
+
         } catch (e) {
           notify(e.message);
         }
@@ -273,7 +389,7 @@ export async function showCatalog(state, nav, notify, favoritesOnly = false) {
   document.getElementById('movie-search').oninput = draw;
   document.getElementById('movie-genre').onchange = draw;
 
-  if (favoritesOnly) {
+  if (collectionOnly) {
     document.getElementById('movie-sort').onchange = draw;
   } else {
     document.getElementById('movie-rating').onchange = draw;
@@ -283,7 +399,7 @@ export async function showCatalog(state, nav, notify, favoritesOnly = false) {
     document.getElementById('movie-search').value = '';
     document.getElementById('movie-genre').value = '';
 
-    if (favoritesOnly) {
+    if (collectionOnly) {
       document.getElementById('movie-sort').value = 'default';
     } else {
       document.getElementById('movie-rating').value = '';
@@ -292,3 +408,4 @@ export async function showCatalog(state, nav, notify, favoritesOnly = false) {
     draw();
   };
 }
+
