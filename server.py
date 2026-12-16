@@ -176,6 +176,47 @@ class Handler(BaseHTTPRequestHandler):
                 raise ServiceError('Cross-origin request blocked',403)
             data = self.read_json()
             secure_cookie = os.environ.get('COOKIE_SECURE','0') == '1'
+
+            if path == '/api/profile':
+                user = self.require_user()
+                name = str(data.get('name','')).strip()
+                email = str(data.get('email','')).strip().lower()
+
+                if not (2 <= len(name) <= 80) or not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+',email) or len(email) > 180:
+                    raise ServiceError('Use a valid name and email address')
+
+                with connect() as db:
+                    try:
+                        db.execute('UPDATE users SET name=?, email=? WHERE id=?',
+                                   (name,email,user['id']))
+                    except sqlite3.IntegrityError:
+                        raise ServiceError('Email is already registered',409)
+
+                return self.send_json({'user':{'id':user['id'],'name':name,'email':email,'role':user['role']}})
+ 
+            if path == '/api/profile/password':
+                user = self.require_user()
+                current_password = data.get('current_password','')
+                new_password = data.get('new_password','')
+
+                if not isinstance(current_password,str) or not isinstance(new_password,str):
+                    raise ServiceError('Invalid password')
+
+                if not (8 <= len(new_password) <= 128):
+                    raise ServiceError('New password must be 8–128 characters')
+
+                with connect() as db:
+                    account = db.execute('SELECT password_hash FROM users WHERE id=?',
+                                         (user['id'],)).fetchone()
+
+                    if not account or not verify_password(current_password,account['password_hash']):
+                        raise ServiceError('Current password is incorrect',401)
+
+                    db.execute('UPDATE users SET password_hash=? WHERE id=?',
+                               (hash_password(new_password),user['id']))
+
+                return self.send_json({'message':'Password changed successfully'})
+           
             if path == '/api/auth/register':
                 name = str(data.get('name','')).strip()
                 email = str(data.get('email','')).strip().lower()
