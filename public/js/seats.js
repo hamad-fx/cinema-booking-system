@@ -7,7 +7,7 @@ import { mountCinema3D } from './cinema3d.js';
 export function calculatePreview(show, seats, products, quantities, code) {
     const ticketTotal = seats.reduce(
         (sum, seat) =>
-            sum + show.base_price + ('EF'.includes(seat[0]) ? 70 : 0),
+            sum + show.base_price + ('KL'.includes(seat[0]) ? 70 : 0),
         0
     );
 
@@ -270,59 +270,76 @@ export async function showSeats(state, nav, notify) {
     }
 
     // Render the original 2D map and synchronize the 3D seats.
-    function renderMap() {
 
-        seatMap.innerHTML = 'ABCDEF'.split('').map(row => {
+function renderMap() {
 
-            const seats = Array.from({ length: 8 }, (_, i) => {
+    const rows = 'ABCDEFGHIJKL'.split('');
 
-                const seat = `${row}${i + 1}`;
+    seatMap.innerHTML = rows.map(row => {
 
-                const blocked = taken.has(seat);
-                const selected = state.selectedSeats.includes(seat);
-                const vip = 'EF'.includes(row);
+        const vip = 'KL'.includes(row);
 
-                return `
-                    ${i === 4 ? '<span class="aisle"></span>' : ''}
+        const count = vip ? 10 : 18;
 
-                    <button
-                        title="Seat ${seat}"
-                        aria-label="Seat ${seat}"
-                        aria-pressed="${selected}"
-                        class="
-                            seat
-                            ${vip ? 'vip' : ''}
-                            ${blocked ? 'occupied' : ''}
-                            ${selected ? 'selected' : ''}
-                        "
-                        ${blocked ? 'disabled' : ''}
-                        data-seat="${seat}">
-                        ${i + 1}
-                    </button>
-                `;
-            }).join('');
+        const cuts = vip ? [2, 8] : [4, 14];
+
+        const seats = Array.from({ length: count }, (_, i) => {
+
+            const seat = `${row}${i + 1}`;
+
+            const blocked = taken.has(seat);
+
+            const selected = state.selectedSeats.includes(seat);
 
             return `
-                <div class="seatrow">
-                    <span class="seatlabel">${row}</span>
-                    ${seats}
-                </div>
+                ${cuts.includes(i)
+                    ? '<span class="aisle"></span>'
+                    : ''}
+
+                <button
+                    title="Seat ${seat}"
+                    aria-label="Seat ${seat}"
+                    aria-pressed="${selected}"
+                    class="
+                        seat
+                        ${vip ? 'vip' : ''}
+                        ${blocked ? 'occupied' : ''}
+                        ${selected ? 'selected' : ''}
+                    "
+                    ${blocked ? 'disabled' : ''}
+                    data-seat="${seat}">
+
+                    ${i + 1}
+
+                </button>
             `;
 
         }).join('');
 
-        seatMap.querySelectorAll('[data-seat]').forEach(button => {
-            button.onclick = () => toggleSeat(button.dataset.seat);
-        });
+        return `
+            <div class="seatrow">
+                <span class="seatlabel">${row}</span>
+                ${seats}
+            </div>
+        `;
 
-        // Update the 3D hall with the same selection and availability.
-        if (cinema3D) {
-            cinema3D.updateSeatState({
-                occupied: [...taken],
-                selected: [...state.selectedSeats]
-            });
-        }
+    }).join('');
+
+    seatMap.querySelectorAll('[data-seat]').forEach(button => {
+
+        button.onclick = () => toggleSeat(button.dataset.seat);
+
+    });
+
+    if (cinema3D) {
+
+        cinema3D.updateSeatState({
+            occupied: [...taken],
+            selected: [...state.selectedSeats]
+        });
     }
+}
+
 
     // Clear all selected seats.
     document.getElementById('clear-seats').onclick = () => {

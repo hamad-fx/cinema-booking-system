@@ -487,3 +487,29 @@
         font-size: 10px;
     }
 }
+#seat-map-panel {
+    overflow-x: auto;
+}
+
+#seat-map-panel .seatrows {
+    min-width: max-content;
+}
+
+#seat-map-panel .seatrow {
+    display: flex;
+    justify-content: center;
+    flex-wrap: nowrap;
+    gap: 5px;
+}
+
+#seat-map-panel .seat {
+    width: 32px;
+    height: 34px;
+    flex-shrink: 0;
+    font-size: 12px;
+}
+
+#seat-map-panel .aisle {
+    width: 18px;
+    flex-shrink: 0;
+}

@@ -25,13 +25,13 @@ export function mountCinema3D(container, options = {}) {
     const taken = new Set(occupied);
     const chosen = new Set(selected);
 
-    const backendSeats = new Set();
+const backendSeats = new Set();
 
-    for (const row of 'ABCDEF') {
-        for (let i = 1; i <= 8; i++) {
-            backendSeats.add(`${row}${i}`);
-        }
+for (const row of rows) {
+    for (let i = 1; i <= rowColumns[row]; i++) {
+        backendSeats.add(`${row}${i}`);
     }
+}
 
     const colors = {
         front: 0x70202c,
