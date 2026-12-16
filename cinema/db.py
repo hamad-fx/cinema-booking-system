@@ -1,3 +1,4 @@
+
 """SQLite schema and sample data. Member 4 owns bookings; Member 5 maintains schema migrations."""
 import os
 import sqlite3
@@ -50,6 +51,12 @@ def init_db():
         CREATE TABLE IF NOT EXISTS favorites (
           user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
           movie_id INTEGER NOT NULL REFERENCES movies(id), PRIMARY KEY(user_id,movie_id)
+        );
+        CREATE TABLE IF NOT EXISTS watchlist (
+          user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          movie_id INTEGER NOT NULL REFERENCES movies(id),
+          created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+          PRIMARY KEY(user_id, movie_id)
         );
         CREATE TABLE IF NOT EXISTS reviews (
           id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id),

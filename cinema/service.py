@@ -421,3 +421,58 @@ def review_movie(user_id, data):
         )
 
     return {'saved': True}
+
+
+# WATCHLIST FUNCTIONS
+
+def add_to_watchlist(user_id, movie_id):
+    db = connect()
+    try:
+        movie = db.execute(
+            'SELECT id FROM movies WHERE id=?',
+            (movie_id,)
+        ).fetchone()
+
+        if not movie:
+            raise ServiceError('Movie not found', 404)
+
+        db.execute(
+            'INSERT OR IGNORE INTO watchlist (user_id, movie_id) VALUES (?, ?)',
+            (user_id, movie_id)
+        )
+        db.commit()
+
+        return {'success': True, 'message': 'Movie added to watchlist'}
+    finally:
+        db.close()
+
+
+def remove_from_watchlist(user_id, movie_id):
+    db = connect()
+    try:
+        db.execute(
+            'DELETE FROM watchlist WHERE user_id=? AND movie_id=?',
+            (user_id, movie_id)
+        )
+        db.commit()
+
+        return {'success': True, 'message': 'Movie removed from watchlist'}
+    finally:
+        db.close()
+
+
+def get_watchlist(user_id):
+    db = connect()
+    try:
+        movies = db.execute(
+            '''SELECT movies.*
+            FROM watchlist
+            JOIN movies ON watchlist.movie_id = movies.id
+            WHERE watchlist.user_id = ?
+            ORDER BY watchlist.created_at DESC''',
+            (user_id,)
+        ).fetchall()
+
+        return [as_dict(movie) for movie in movies]
+    finally:
+        db.close()
