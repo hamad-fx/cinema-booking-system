@@ -5,7 +5,7 @@ import {showCatalog} from './catalog.js';
 import {showMovieDetails} from './showtimes.js';
 import {showSeats} from './seats.js';
 import {showCheckout,showBookings,showTicket} from './booking.js';
-import {showAccount} from './account.js';
+import {showAccount,showProfile} from './account.js';
 import {showAdmin} from './admin.js';
 
 const state = {
@@ -41,6 +41,7 @@ function header() {
 
   document.getElementById('accountNav').innerHTML = state.user
     ? `<span class="muted small">Hi, ${state.user.name.replace(/[&<>"']/g, '')}</span>
+       <button class="secondary tiny" id="profile-btn">Profile</button>
        <button class="secondary tiny" id="logout-btn">Logout</button>`
     : '<button class="primary tiny" id="login-btn">Sign In</button>';
 
@@ -48,6 +49,11 @@ function header() {
 
   if (login) {
     login.onclick = () => navigate('login');
+  }
+
+  const profile = document.getElementById('profile-btn');
+  if (profile) {
+    profile.onclick = () => navigate('profile');
   }
 
   const logout = document.getElementById('logout-btn');
@@ -85,7 +91,7 @@ async function loadUserCollections() {
 
   state.favorites = favorites.movie_ids || [];
 
-  state.watchlist = (watchlist.movies || []).map(movie =>
+  state.watchlist = (watchlist.watchlist || []).map(movie =>
     Number(movie.id)
   );
 }
@@ -164,6 +170,14 @@ async function navigate(page) {
           navigate(target);
         }
       );
+    }
+
+    else if (page === 'profile') {
+      if (!state.user) {
+        state.afterLogin = 'profile';
+        return navigate('login');
+      }
+      showProfile(state, navigate, notify);
     }
 
     else if (page === 'admin') {
