@@ -2,8 +2,7 @@
 /** Admin movie/showtime management and analytics dashboard. */
 
 import { api, esc, money } from './api.js';
-import { renderAnalytics } from './admin-analytics.js';
-
+import { renderAnalytics, bindAnalytics } from './admin-analytics.js';
 export async function showAdmin(state, nav, notify) {
 
     // Check admin permissions
@@ -14,8 +13,15 @@ export async function showAdmin(state, nav, notify) {
     }
 
     // Fetch dashboard data
-    const { stats, recent } = await api('/admin/stats');
+const { stats, recent } = await api('/admin/stats');
 
+let insights = null;
+
+try {
+    insights = await api('/admin/insights');
+} catch (err) {
+    console.warn('Analytics API unavailable:', err.message);
+}
     const options = state.movies.map(m => `
         <option value="${m.id}">
             ${esc(m.title)}
@@ -36,12 +42,12 @@ export async function showAdmin(state, nav, notify) {
             </h1>
 
             <p class="muted">
-                Manage movies, showtimes and cinema performance.
+                 Cinema Analytics & Management
             </p>
 
-            ${renderAnalytics(stats)}
+            ${renderAnalytics(stats, insights)}
 
-            <div class="admin-forms">
+            <div class="admin-forms" id="admin-management" hidden>
 
                 <div class="panel">
 
@@ -76,12 +82,17 @@ export async function showAdmin(state, nav, notify) {
                         </div>
 
                         <div class="field">
-                            <label>Summary</label>
-                            <textarea name="summary"
-                                      required
-                                      minlength="5"
-                                      maxlength="1000"
-                                      rows="3"></textarea>
+                          <label>Release Date</label>
+                          <input name="release_date" type="date">
+                        </div>
+
+                        <div class="field">
+                          <label>Summary</label>
+                          <textarea name="summary"
+                          required
+                          minlength="5"
+                          maxlength="1000"
+                          rows="3"></textarea>
                         </div>
 
                         <button class="primary">
@@ -149,54 +160,10 @@ export async function showAdmin(state, nav, notify) {
                 </div>
 
             </div>
-
-            <div class="panel">
-
-                <h2>Recent Bookings</h2>
-
-                <div style="overflow-x:auto">
-
-                    <table class="table">
-
-                        <thead>
-                            <tr>
-                                <th>Code</th>
-                                <th>Movie</th>
-                                <th>Customer</th>
-                                <th>Status</th>
-                                <th>Total</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-
-                            ${recent.length ? recent.map(b => `
-                                <tr>
-                                    <td>${esc(b.code)}</td>
-                                    <td>${esc(b.movie_title)}</td>
-                                    <td>${esc(b.email)}</td>
-                                    <td>${esc(b.status)}</td>
-                                    <td>${money(b.total)}</td>
-                                </tr>
-                            `).join('') : `
-                                <tr>
-                                    <td colspan="5">
-                                        No bookings yet
-                                    </td>
-                                </tr>
-                            `}
-
-                        </tbody>
-
-                    </table>
-
-                </div>
-
-            </div>
-
         </section>
     `;
-
+    // Activate analytics buttons
+    bindAnalytics(insights);
     // Set minimum showtime date
     const dateInput = document.getElementById('admin-date');
 
@@ -216,7 +183,8 @@ export async function showAdmin(state, nav, notify) {
                 title: f.get('title'),
                 genre: f.get('genre'),
                 duration: Number(f.get('duration')),
-                summary: f.get('summary')
+                summary: f.get('summary'),
+                release_date: f.get('release_date')
             });
 
             const r = await api('/movies');
