@@ -98,6 +98,103 @@ class CinemaIntegrationTests(unittest.TestCase):
     def test_duplicate_user_rejected(self):
         self.register()
         self.request('POST','/api/auth/register',{'name':'Test 2','email':self.email,'password':'LongPassword#123'},409)
+    
+    def test_customer_cannot_register_as_admin(self):
+        self.request('POST', '/api/auth/register', {
+            'name': 'Role Test',
+            'email': self.email,
+            'password': 'LongPassword#123',
+            'role': 'admin'
+        }, 201)
+
+        user = self.request('GET', '/api/me')['user']
+        self.assertEqual(user['role'], 'customer')
+   
+    def test_customer_can_update_profile(self):
+        self.register()
+        new_email = f'updated-{uuid.uuid4().hex[:10]}@example.com'
+
+        result = self.request('POST','/api/profile',{
+            'name':'Updated Tester',
+            'email':new_email
+        })
+
+        self.assertEqual(result['user']['name'],'Updated Tester')
+        self.assertEqual(result['user']['email'],new_email)
+
+        user = self.request('GET','/api/me')['user']
+        self.assertEqual(user['name'],'Updated Tester')
+        self.assertEqual(user['email'],new_email)
+
+    def test_profile_update_rejects_invalid_details(self):
+        self.register()
+
+        self.request('POST','/api/profile',{
+            'name':'A',
+            'email':'invalid-email'
+        },400)
+
+    def test_profile_update_rejects_duplicate_email(self):
+        self.register()
+        other_email = f'other-{uuid.uuid4().hex[:10]}@example.com'
+
+        self.request('POST','/api/auth/register',{
+            'name':'Other Tester',
+            'email':other_email,
+            'password':'LongPassword#456'
+        },201)
+
+        self.request('POST','/api/profile',{
+            'name':'Updated Tester',
+            'email':'admin@cineverse.test'
+        },409)
+
+    def test_profile_update_requires_authentication(self):
+        self.request('POST','/api/profile',{
+            'name':'Updated Tester',
+            'email':self.email
+        },401)
+
+    def test_customer_can_change_password(self):
+        self.register()
+
+        self.request('POST','/api/profile/password',{
+            'current_password':'LongPassword#123',
+            'new_password':'NewPassword#456'
+        })
+
+        self.request('POST','/api/auth/logout',{})
+        self.request('POST','/api/auth/login',{
+            'email':self.email,
+            'password':'LongPassword#123'
+        },401)
+
+        self.request('POST','/api/auth/login',{
+            'email':self.email,
+            'password':'NewPassword#456'
+        })
+
+    def test_change_password_rejects_wrong_current_password(self):
+        self.register()
+
+        self.request('POST','/api/profile/password',{
+            'current_password':'WrongPassword#123',
+            'new_password':'NewPassword#456'
+        },401)
+
+    def test_change_password_rejects_short_password(self):
+        self.register()
+
+        self.request('POST','/api/profile/password',{
+            'current_password':'LongPassword#123',
+            'new_password':'short'
+        },400)
+
+    def test_change_password_requires_authentication(self):
+        self.request('POST','/api/profile/password',{
+            'current_password':'LongPassword#123',
+            'new_password':'NewPassword#456'
+        },401)
 
     def test_booking_requires_authentication(self):
         self.request('POST','/api/bookings',{'showtime_id':self.show['id'],'seats':['A1']},401)
@@ -184,6 +281,17 @@ class CinemaIntegrationTests(unittest.TestCase):
         self.assertTrue(show['showtime_id'])
         self.assertGreaterEqual(self.request('GET','/api/admin/stats')['stats']['movies'],7)
 
+    def test_customer_cannot_create_admin_resources(self):
+        self.register()
+
+        self.request('POST', '/api/admin/movies', {}, 403)
+        self.request('POST', '/api/admin/showtimes', {}, 403)    
+    
+    def test_unauthenticated_user_cannot_access_admin_endpoints(self):
+        self.request('GET', '/api/admin/stats', expect=401, cookie='')
+
+        self.request('POST', '/api/admin/movies', {}, 401, cookie='')
+        self.request('POST', '/api/admin/showtimes', {}, 401, cookie='')        
 
 if __name__ == '__main__':
     unittest.main()
