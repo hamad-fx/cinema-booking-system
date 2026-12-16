@@ -98,7 +98,18 @@ class CinemaIntegrationTests(unittest.TestCase):
     def test_duplicate_user_rejected(self):
         self.register()
         self.request('POST','/api/auth/register',{'name':'Test 2','email':self.email,'password':'LongPassword#123'},409)
+    
+    def test_customer_cannot_register_as_admin(self):
+        self.request('POST', '/api/auth/register', {
+            'name': 'Role Test',
+            'email': self.email,
+            'password': 'LongPassword#123',
+            'role': 'admin'
+        }, 201)
 
+        user = self.request('GET', '/api/me')['user']
+        self.assertEqual(user['role'], 'customer')
+   
     def test_customer_can_update_profile(self):
         self.register()
         new_email = f'updated-{uuid.uuid4().hex[:10]}@example.com'
@@ -270,6 +281,17 @@ class CinemaIntegrationTests(unittest.TestCase):
         self.assertTrue(show['showtime_id'])
         self.assertGreaterEqual(self.request('GET','/api/admin/stats')['stats']['movies'],7)
 
+    def test_customer_cannot_create_admin_resources(self):
+        self.register()
+
+        self.request('POST', '/api/admin/movies', {}, 403)
+        self.request('POST', '/api/admin/showtimes', {}, 403)    
+    
+    def test_unauthenticated_user_cannot_access_admin_endpoints(self):
+        self.request('GET', '/api/admin/stats', expect=401, cookie='')
+
+        self.request('POST', '/api/admin/movies', {}, 401, cookie='')
+        self.request('POST', '/api/admin/showtimes', {}, 401, cookie='')        
 
 if __name__ == '__main__':
     unittest.main()
