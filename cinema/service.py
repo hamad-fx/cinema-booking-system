@@ -223,4 +223,3 @@ def get_watchlist(user_id):
         return [as_dict(movie) for movie in movies]
     finally:
         db.close()
-
