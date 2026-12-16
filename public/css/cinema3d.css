@@ -1,0 +1,515 @@
+
+.cv3d-shell {
+    position: relative;
+    width: 100%;
+    height: 520px;
+    min-height: 380px;
+    overflow: hidden;
+    border: 1px solid #39445b;
+    border-radius: 15px;
+    background: #080c16;
+    isolation: isolate;
+}
+
+.cv3d-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    touch-action: none;
+}
+
+.cv3d-top {
+    position: absolute;
+    top: 15px;
+    left: 17px;
+    right: 17px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    pointer-events: none;
+}
+
+.cv3d-top div {
+    display: grid;
+    gap: 2px;
+}
+
+.cv3d-top strong {
+    color: white;
+    font-size: 14px;
+    letter-spacing: 2px;
+}
+
+.cv3d-top small {
+    color: #aab8d0;
+    font-size: 9px;
+    letter-spacing: 1.5px;
+}
+
+.cv3d-reset {
+    pointer-events: auto;
+    color: white;
+    background: #222d43e8;
+    border: 1px solid #52617a;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 11px;
+}
+
+.cv3d-reset:hover {
+    background: #34435e;
+}
+
+.cv3d-instructions {
+    position: absolute;
+    top: 70px;
+    left: 17px;
+    color: #c0cbe0;
+    background: #0b1220b8;
+    border: 1px solid #ffffff15;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 10px;
+    pointer-events: none;
+}
+
+.cv3d-bottom {
+    position: absolute;
+    bottom: 13px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    pointer-events: none;
+}
+
+.cv3d-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    color: white;
+    font-size: 10px;
+    background: #0b1220d9;
+    padding: 9px 11px;
+    border-radius: 9px;
+}
+
+.cv3d-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.cv3d-legend i {
+    width: 9px;
+    height: 9px;
+    display: inline-block;
+    border-radius: 3px;
+}
+
+.cv3d-legend .available {
+    background: #853047;
+}
+
+.cv3d-legend .vip {
+    background: #b28a43;
+}
+
+.cv3d-legend .selected {
+    background: #20bb83;
+}
+
+.cv3d-legend .booked {
+    background: #454c5a;
+}
+
+.cv3d-status {
+    background: #142b27e8;
+    border: 1px solid #2a8468;
+    color: #a8f5d7;
+    border-radius: 9px;
+    padding: 9px 12px;
+    font-size: 11px;
+}
+
+.cv3d-error {
+    height: 100%;
+    min-height: 300px;
+    display: grid;
+    place-content: center;
+    text-align: center;
+    padding: 25px;
+    color: #e9edf6;
+}
+
+.cv3d-error p {
+    color: #aab3c9;
+}
+
+.cv-seat-toggle {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.cv-seat-toggle button.active {
+    background: #ef475e;
+    color: white;
+}
+
+.cv3d-panel[hidden],
+.cv2d-panel[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 620px) {
+    .cv3d-shell {
+        height: 430px;
+        min-height: 350px;
+    }
+
+    .cv3d-instructions {
+        top: 67px;
+        font-size: 9px;
+        max-width: 85%;
+    }
+
+    .cv3d-bottom {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .cv3d-legend {
+        gap: 8px;
+        font-size: 9px;
+    }
+}
+
+/* ==========================================
+   CINEVERSE 3D - PREMIUM CINEMA
+   ========================================== */
+
+.cv3d-shell {
+    position: relative;
+    width: 100% !important;
+
+    height: clamp(520px, 76vh, 1000px) !important;
+    min-height: 520px !important;
+    max-height: none !important;
+
+    overflow: hidden;
+    border-radius: 16px;
+
+    background: #0b080d;
+
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Three.js canvas */
+
+.cv3d-canvas {
+    position: absolute;
+    inset: 0;
+
+    width: 100% !important;
+    height: 100% !important;
+
+    display: block;
+
+    cursor: grab;
+    touch-action: none;
+    outline: none;
+}
+
+/* Top toolbar */
+
+.cv3d-top {
+    position: absolute;
+
+    top: 0;
+    left: 0;
+    right: 0;
+
+    padding: 20px;
+
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+
+    gap: 12px;
+
+    background: linear-gradient(
+        to bottom,
+        rgba(8, 6, 10, 0.92),
+        transparent
+    );
+
+    pointer-events: none;
+
+    z-index: 5;
+}
+
+/* Brand */
+
+.cv3d-brand {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.cv3d-brand strong {
+    color: #ffffff;
+
+    font-size: 18px;
+    font-weight: 800;
+
+    letter-spacing: 2px;
+}
+
+.cv3d-mode {
+    display: block;
+
+    color: #c69b60 !important;
+
+    font-size: 11px;
+
+    letter-spacing: 2px;
+    font-weight: 700;
+}
+
+/* Buttons */
+
+.cv3d-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+
+    pointer-events: auto;
+}
+
+.cv3d-reset,
+.cv3d-fullscreen {
+    padding: 11px 15px;
+
+    border-radius: 9px;
+
+    background: rgba(24, 19, 27, 0.9);
+
+    color: #ffffff;
+
+    border: 1px solid rgba(255, 255, 255, 0.13);
+
+    font-size: 12px;
+    font-weight: 600;
+
+    cursor: pointer;
+
+    backdrop-filter: blur(14px);
+
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease,
+        transform 0.2s ease;
+}
+
+.cv3d-reset:hover,
+.cv3d-fullscreen:hover {
+    background: #70202c;
+
+    border-color: #a53b50;
+
+    transform: translateY(-2px);
+}
+
+/* Instructions */
+
+.cv3d-instructions {
+    position: absolute;
+
+    top: 86px;
+    left: 20px;
+
+    max-width: calc(100% - 40px);
+
+    padding: 9px 14px;
+
+    border-radius: 8px;
+
+    background: rgba(15, 12, 19, 0.78);
+
+    color: #ddd6df;
+
+    font-size: 12px;
+
+    backdrop-filter: blur(12px);
+
+    pointer-events: none;
+
+    z-index: 4;
+}
+
+/* Bottom toolbar */
+
+.cv3d-bottom {
+    position: absolute;
+
+    bottom: 0;
+    left: 0;
+    right: 0;
+
+    padding: 18px;
+
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+
+    gap: 10px;
+
+    background: linear-gradient(
+        to top,
+        rgba(8, 6, 10, 0.88),
+        transparent
+    );
+
+    pointer-events: none;
+
+    z-index: 5;
+}
+
+.cv3d-legend,
+.cv3d-status {
+    padding: 10px 13px;
+
+    border-radius: 10px;
+
+    background: rgba(22, 17, 25, 0.88);
+
+    border: 1px solid rgba(255, 255, 255, 0.08);
+
+    backdrop-filter: blur(12px);
+
+    font-size: 12px;
+}
+
+.cv3d-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+
+    color: #e1dbe3;
+}
+
+.cv3d-status {
+    color: #c69b60;
+    font-weight: 700;
+}
+
+/* ==========================================
+   FULLSCREEN
+   ========================================== */
+
+.cv3d-shell:fullscreen {
+    width: 100vw !important;
+    height: 100vh !important;
+
+    max-width: none !important;
+    max-height: none !important;
+
+    border: none;
+    border-radius: 0;
+}
+
+.cv3d-shell:fullscreen .cv3d-top {
+    padding: 28px;
+}
+
+.cv3d-shell:fullscreen .cv3d-bottom {
+    padding: 28px;
+}
+
+.cv3d-shell:fullscreen .cv3d-instructions {
+    top: 100px;
+    left: 28px;
+}
+
+/* ==========================================
+   MOBILE RESPONSIVE
+   ========================================== */
+
+@media (max-width: 700px) {
+
+    .cv3d-shell {
+        height: 65vh !important;
+        min-height: 440px !important;
+    }
+
+    .cv3d-shell:fullscreen {
+        height: 100vh !important;
+    }
+
+    .cv3d-top {
+        padding: 12px;
+    }
+
+    .cv3d-brand strong {
+        font-size: 13px;
+    }
+
+    .cv3d-actions {
+        gap: 5px;
+    }
+
+    .cv3d-reset,
+    .cv3d-fullscreen {
+        padding: 8px;
+        font-size: 10px;
+    }
+
+    .cv3d-instructions {
+        top: 100px;
+        left: 12px;
+        font-size: 10px;
+    }
+
+    .cv3d-bottom {
+        padding: 12px;
+    }
+
+    .cv3d-legend {
+        gap: 8px;
+        font-size: 10px;
+    }
+}
+#seat-map-panel {
+    overflow-x: auto;
+}
+
+#seat-map-panel .seatrows {
+    min-width: max-content;
+}
+
+#seat-map-panel .seatrow {
+    display: flex;
+    justify-content: center;
+    flex-wrap: nowrap;
+    gap: 5px;
+}
+
+#seat-map-panel .seat {
+    width: 32px;
+    height: 34px;
+    flex-shrink: 0;
+    font-size: 12px;
+}
+
+#seat-map-panel .aisle {
+    width: 18px;
+    flex-shrink: 0;
+}
