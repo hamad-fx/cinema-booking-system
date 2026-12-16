@@ -17,6 +17,7 @@ from urllib.parse import urlparse, parse_qs, unquote
 from cinema.auth import (hash_password, verify_password, create_session,
                          current_user, cookie_value, logout)
 from cinema.db import connect, init_db, as_dict
+from cinema.analytics import get_admin_insights
 from cinema.service import (ServiceError, list_movies, list_showtimes, get_seatmap,
                             get_bookings, create_booking, cancel_booking, review_movie)
 
@@ -145,6 +146,9 @@ class Handler(BaseHTTPRequestHandler):
                 with connect() as db:
                     ids = [r['movie_id'] for r in db.execute('SELECT movie_id FROM favorites WHERE user_id=?',(user['id'],))]
                 return self.send_json({'movie_ids':ids})
+            if path == '/api/admin/insights':
+                self.require_admin()
+                return self.send_json(get_admin_insights())
             if path == '/api/admin/stats':
                 self.require_admin()
                 with connect() as db:
@@ -223,17 +227,60 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(review_movie(user['id'],data))
             if path == '/api/admin/movies':
                 self.require_admin()
-                title=str(data.get('title','')).strip()
-                genre=str(data.get('genre','')).strip()
-                summary=str(data.get('summary','')).strip()
-                try: duration=int(data.get('duration')); price_unused=0
-                except (ValueError,TypeError): raise ServiceError('Invalid duration')
-                if not(2<=len(title)<=100 and 3<=len(genre)<=40 and 5<=len(summary)<=1000 and 30<=duration<=300):
-                    raise ServiceError('Enter a valid title, genre, duration and summary')
+
+                title = str(data.get('title', '')).strip()
+                genre = str(data.get('genre', '')).strip()
+                summary = str(data.get('summary', '')).strip()
+                release_date = str(data.get('release_date') or '').strip()
+
+                try:
+                    duration = int(data.get('duration'))
+                except (ValueError, TypeError):
+                    raise ServiceError('Invalid duration')
+
+                if not (
+                    2 <= len(title) <= 100
+                    and 3 <= len(genre) <= 40
+                    and 5 <= len(summary) <= 1000
+                    and 30 <= duration <= 300
+                ):
+                    raise ServiceError(
+                        'Enter a valid title, genre, duration and summary'
+                    )
+
+                if release_date:
+                    try:
+                        release_date = date.fromisoformat(
+                            release_date
+                        ).isoformat()
+                    except ValueError:
+                        raise ServiceError('Invalid release date')
+
                 with connect() as db:
-                    cur=db.execute('''INSERT INTO movies(title,genre,duration,rating,summary,emoji,accent)
-                          VALUES(?,?,?,'NR',?,'🎞️','#67416f')''',(title,genre,duration,summary))
-                return self.send_json({'movie_id':cur.lastrowid},201)
+                    cur = db.execute("""
+                        INSERT INTO movies(
+                            title,
+                            genre,
+                            duration,
+                            rating,
+                            summary,
+                            emoji,
+                            accent,
+                            release_date
+                        )
+                        VALUES(?,?,?,'NR',?,'🎞️','#67416f',?)
+                    """, (
+                        title,
+                        genre,
+                        duration,
+                        summary,
+                        release_date or None
+                    ))
+
+                return self.send_json({
+                    'movie_id': cur.lastrowid
+                }, 201)
+
             if path == '/api/admin/showtimes':
                 self.require_admin()
                 try: mid=int(data.get('movie_id')); price=int(data.get('base_price'))
