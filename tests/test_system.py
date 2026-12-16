@@ -214,7 +214,7 @@ class CinemaIntegrationTests(unittest.TestCase):
     def test_price_vip_snacks_promo(self):
         self.register()
         snack=self.request('GET','/api/snacks')['snacks'][0]
-        payload={'showtime_id':self.show['id'],'seats':['A1','E1'],
+        payload={'showtime_id':self.show['id'],'seats':['A1','K1'],
                  'snacks':[{'id':snack['id'],'quantity':2}],'promo':'CINE10'}
         result=self.request('POST','/api/bookings',payload,201)['booking']
         subtotal=2*self.show['base_price']+70+2*snack['price']
