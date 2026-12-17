@@ -22,6 +22,13 @@ from cinema.service import (ServiceError, list_movies, list_showtimes, get_seatm
                             get_bookings, create_booking, cancel_booking, review_movie,
                             add_to_watchlist, remove_from_watchlist, get_watchlist)
 
+from cinema.admin_service import (
+    update_showtime,
+    deactivate_showtime,
+    update_movie,
+    deactivate_movie
+)
+
 ROOT = Path(__file__).resolve().parent
 PUBLIC = ROOT / 'public'
 
@@ -185,6 +192,37 @@ class Handler(BaseHTTPRequestHandler):
                           FROM bookings b JOIN showtimes s ON s.id=b.showtime_id
                           JOIN movies m ON m.id=s.movie_id JOIN users u ON u.id=b.user_id ORDER BY b.id DESC LIMIT 12''')]
                 return self.send_json({'stats':stats,'recent':recent})
+
+            # Admin: list all movies, including deactivated movies
+            if path == '/api/admin/movies':
+                self.require_admin()
+
+                with connect() as db:
+                    movies = [
+                        as_dict(r)
+                        for r in db.execute(
+                            'SELECT * FROM movies ORDER BY id DESC'
+                        )
+                    ]
+
+                return self.send_json({'movies': movies})
+
+            # Admin: list all showtimes, including cancelled showtimes
+            if path == '/api/admin/showtimes':
+                self.require_admin()
+
+                with connect() as db:
+                    showtimes = [
+                        as_dict(r)
+                        for r in db.execute(
+                            '''SELECT s.*,m.title AS movie_title
+                               FROM showtimes s
+                               JOIN movies m ON m.id=s.movie_id
+                               ORDER BY s.show_date DESC,s.show_time DESC'''
+                        )
+                    ]
+
+                return self.send_json({'showtimes': showtimes})
 
             raise ServiceError('API endpoint not found',404)
 
@@ -408,6 +446,54 @@ class Handler(BaseHTTPRequestHandler):
                     except sqlite3.IntegrityError:
                         raise ServiceError('This showtime already exists',409)
                 return self.send_json({'showtime_id':cur.lastrowid},201)
+
+            # Admin: update movie
+            movie_update = re.fullmatch(
+                r'/api/admin/movies/(\d+)/update',
+                path
+            )
+
+            if movie_update:
+                self.require_admin()
+                movie_id = int(movie_update.group(1))
+                result = update_movie(movie_id, data)
+                return self.send_json(result)
+
+            # Admin: deactivate movie
+            movie_deactivate = re.fullmatch(
+                r'/api/admin/movies/(\d+)/deactivate',
+                path
+            )
+
+            if movie_deactivate:
+                self.require_admin()
+                movie_id = int(movie_deactivate.group(1))
+                result = deactivate_movie(movie_id)
+                return self.send_json(result)
+
+            # Admin: update showtime
+            showtime_update = re.fullmatch(
+                r'/api/admin/showtimes/(\d+)/update',
+                path
+            )
+
+            if showtime_update:
+                self.require_admin()
+                showtime_id = int(showtime_update.group(1))
+                result = update_showtime(showtime_id, data)
+                return self.send_json(result)
+
+            # Admin: deactivate/cancel showtime
+            showtime_deactivate = re.fullmatch(
+                r'/api/admin/showtimes/(\d+)/deactivate',
+                path
+            )
+
+            if showtime_deactivate:
+                self.require_admin()
+                showtime_id = int(showtime_deactivate.group(1))
+                result = deactivate_showtime(showtime_id)
+                return self.send_json(result)
 
             raise ServiceError('API endpoint not found',404)
 
