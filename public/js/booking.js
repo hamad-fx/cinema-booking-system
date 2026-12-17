@@ -2,6 +2,9 @@
 import {api,esc,money} from './api.js';
 
 export function showCheckout(state,nav,notify){
+  if (state.rescheduleBooking && state.user) {
+    return showRescheduleCheckout(state, nav, notify);
+  }
   if(!state.user){state.afterLogin='checkout';nav('login');return;}
   if(!state.showtime||!state.selectedSeats.length){nav('home');return;}
   const s=state.showtime,q=state.quote;
@@ -14,12 +17,281 @@ export function showCheckout(state,nav,notify){
   } catch(err){notify(err.message);btn.disabled=false;btn.textContent='Confirm Demo Booking →';}};
 }
 
+
+function showRescheduleCheckout(state, nav, notify) {
+
+  const booking = state.rescheduleBooking;
+  const show = state.showtime;
+  const quote = state.quote;
+
+  if (!booking || !show || !quote || !state.selectedSeats.length) {
+    nav('bookings');
+    return;
+  }
+
+  const oldTotal = Number(booking.total);
+  const newTotal = Number(quote.total);
+  const difference = newTotal - oldTotal;
+
+  const differenceLabel =
+    difference > 0 ? 'Additional amount (Demo)' :
+    difference < 0 ? 'Refund amount (Demo)' :
+    'Price difference';
+
+  document.getElementById('app').innerHTML = `
+    <div class="breadcrumb">
+      <button id="reschedule-back">Choose seats</button>
+      / Reschedule Booking
+    </div>
+
+    <section class="checkout-box">
+
+      <span class="eyebrow">MANAGE YOUR BOOKING</span>
+
+      <h1>Confirm Rescheduling</h1>
+
+      <p class="muted">
+        Review your changes before updating your booking.
+      </p>
+
+      <div class="two-col section">
+
+        <div class="panel">
+
+          <h2>Original Booking</h2>
+
+          <div class="line">
+            <span>Movie</span>
+            <strong>${esc(booking.movie_title)}</strong>
+          </div>
+
+          <div class="line">
+            <span>Booking Reference</span>
+            <strong>${esc(booking.code)}</strong>
+          </div>
+
+          <div class="line">
+            <span>Original Showtime</span>
+            <strong>
+              ${esc(booking.show_date)}
+              ${esc(booking.show_time)}
+            </strong>
+          </div>
+
+          <div class="line">
+            <span>Original Hall</span>
+            <strong>${esc(booking.hall)}</strong>
+          </div>
+
+          <div class="line">
+            <span>Original Seats</span>
+            <strong>${esc(booking.seats.join(', '))}</strong>
+          </div>
+
+          <div class="line">
+            <span>Original Total</span>
+            <strong>${money(oldTotal)}</strong>
+          </div>
+
+        </div>
+
+        <div class="panel">
+
+          <h2>Updated Booking</h2>
+
+          <div class="line">
+            <span>Movie</span>
+            <strong>${esc(show.movie_title)}</strong>
+          </div>
+
+          <div class="line">
+            <span>New Showtime</span>
+            <strong>
+              ${esc(show.show_date)}
+              ${esc(show.show_time)}
+            </strong>
+          </div>
+
+          <div class="line">
+            <span>New Hall</span>
+            <strong>${esc(show.hall)}</strong>
+          </div>
+
+          <div class="line">
+            <span>New Seats</span>
+            <strong>
+              ${esc(state.selectedSeats.slice().sort().join(', '))}
+            </strong>
+          </div>
+
+          <div class="line">
+            <span>Tickets</span>
+            <strong>${money(quote.tickets)}</strong>
+          </div>
+
+          <div class="line">
+            <span>Snacks</span>
+            <strong>${money(quote.snacks)}</strong>
+          </div>
+
+          <div class="line">
+            <span>Discount</span>
+            <strong>-${money(quote.discount)}</strong>
+          </div>
+
+          <div class="line">
+            <strong>New Total</strong>
+            <strong class="price">${money(newTotal)}</strong>
+          </div>
+
+          <div class="line">
+            <strong>${differenceLabel}</strong>
+            <strong class="price">
+              ${money(Math.abs(difference))}
+            </strong>
+          </div>
+
+        </div>
+
+      </div>
+
+      <div class="notice">
+        Your original booking reference, snacks and promo code
+        will be preserved. Old seats will only be released
+        after successful rescheduling.
+        This is a demo. No real payment or refund occurs.
+        Final prices and availability are verified by the server.
+      </div>
+
+      <form id="reschedule-form">
+
+        <label style="display:flex;gap:10px;align-items:flex-start">
+          <input type="checkbox" required>
+          <span>
+            I confirm the new showtime, seats and price.
+          </span>
+        </label>
+
+        <div class="actions">
+
+          <button
+            type="button"
+            class="secondary"
+            id="abort-reschedule">
+            Cancel Changes
+          </button>
+
+          <button
+            type="submit"
+            class="primary"
+            id="confirm-reschedule">
+            Confirm Rescheduling
+          </button>
+
+        </div>
+
+      </form>
+
+    </section>
+  `;
+
+  const back = document.getElementById('reschedule-back');
+  const abort = document.getElementById('abort-reschedule');
+
+  back.onclick = () => nav('seats');
+
+  abort.onclick = () => {
+    state.rescheduleBooking = null;
+    state.selectedSeats = [];
+    state.quote = null;
+    nav('bookings');
+  };
+
+  document.getElementById('reschedule-form').onsubmit =
+    async event => {
+
+      event.preventDefault();
+
+      const button =
+        document.getElementById('confirm-reschedule');
+
+      button.disabled = true;
+      back.disabled = true;
+      abort.disabled = true;
+      button.textContent = 'Rescheduling...';
+
+      try {
+
+        const result = await api(
+          `/bookings/${booking.id}/reschedule`,
+          {
+            showtime_id: state.showtimeId,
+            seats: state.selectedSeats.slice()
+          }
+        );
+
+        state.lastBookingCode = result.booking.code;
+        state.rescheduleBooking = null;
+        state.selectedSeats = [];
+        state.showtimeId = null;
+        state.showtime = null;
+        state.quote = null;
+        state.snackQty = {};
+        state.promo = '';
+        state.ticket = null;
+
+        notify(
+          'Booking rescheduled successfully! New total: ' +
+          money(result.booking.new_total)
+        );
+
+        nav('bookings');
+
+      } catch (error) {
+
+        notify(error.message);
+
+        button.disabled = false;
+        back.disabled = false;
+        abort.disabled = false;
+        button.textContent = 'Confirm Rescheduling';
+
+      }
+    };
+}
+
 export async function showBookings(state,nav,notify){
   if(!state.user){state.afterLogin='bookings';nav('login');return;}
   const result=await api('/bookings');
-  document.getElementById('app').innerHTML=`<section class="section"><span class="eyebrow">My account</span><h1 class="section-title">My Bookings</h1><p class="muted">View your tickets and cancel eligible demo bookings.</p><div class="booking-list">${result.bookings.length?result.bookings.map(b=>`<article class="booking"><div class="row"><h3>${esc(b.movie_emoji)} ${esc(b.movie_title)}</h3><span class="status ${b.status==='cancelled'?'cancelled':''}">${esc(b.status)}</span></div><p class="muted">${esc(b.show_date)} · ${esc(b.show_time)} · ${esc(b.hall)}</p><div class="line"><span>Booking ${esc(b.code)}</span><strong>${money(b.total)}</strong></div><div class="line"><span>Seats</span><strong>${esc(b.seats.join(', ')||'Released')}</strong></div><div class="actions"><button class="secondary" data-ticket="${b.id}">View Ticket</button>${b.status==='confirmed'?`<button class="danger" data-cancel="${b.id}">Cancel Booking</button>`:''}</div></article>`).join(''):'<div class="empty">No bookings yet. Your next movie adventure starts here!</div>'}</div><button class="primary" id="more-movies">Explore Movies →</button></section>`;
+  document.getElementById('app').innerHTML=`<section class="section"><span class="eyebrow">My account</span><h1 class="section-title">My Bookings</h1><p class="muted">View your tickets, reschedule or cancel eligible demo bookings.</p><div class="booking-list">${result.bookings.length?result.bookings.map(b=>`<article class="booking"><div class="row"><h3>${esc(b.movie_emoji)} ${esc(b.movie_title)}</h3><span class="status ${b.status==='cancelled'?'cancelled':''}">${esc(b.status)}</span></div><p class="muted">${esc(b.show_date)} · ${esc(b.show_time)} · ${esc(b.hall)}</p><div class="line"><span>Booking ${esc(b.code)}</span><strong>${money(b.total)}</strong></div><div class="line"><span>Seats</span><strong>${esc(b.seats.join(', ')||'Released')}</strong></div><div class="actions"><button class="secondary" data-ticket="${b.id}">View Ticket</button>${b.status==='confirmed'?`${new Date(b.show_date+'T'+b.show_time)>new Date()?`<button class="secondary" data-reschedule="${b.id}">Reschedule Booking</button>`:''}<button class="danger" data-cancel="${b.id}">Cancel Booking</button>`:''}</div></article>`).join(''):'<div class="empty">No bookings yet. Your next movie adventure starts here!</div>'}</div><button class="primary" id="more-movies">Explore Movies →</button></section>`;
   document.getElementById('more-movies').onclick=()=>nav('home');
   document.querySelectorAll('[data-ticket]').forEach(btn=>btn.onclick=()=>{state.ticket=result.bookings.find(b=>b.id===Number(btn.dataset.ticket));nav('ticket');});
+
+
+  document.querySelectorAll('[data-reschedule]').forEach(btn => {
+    btn.onclick = () => {
+      const booking = result.bookings.find(
+        b => b.id === Number(btn.dataset.reschedule)
+      );
+
+      if (!booking || booking.status !== 'confirmed') {
+        notify('This booking cannot be rescheduled.');
+        return;
+      }
+
+      state.rescheduleBooking = booking;
+      state.movieId = Number(booking.movie_id);
+      state.showtimeId = null;
+      state.showtime = null;
+      state.selectedSeats = [];
+      state.snackQty = {};
+      state.promo = '';
+      state.quote = null;
+
+      notify('Choose a new showtime for your booking.');
+      nav('details');
+    };
+  });
 
 document.querySelectorAll('[data-cancel]').forEach(btn => {
   btn.onclick = async () => {

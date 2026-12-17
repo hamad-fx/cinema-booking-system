@@ -22,6 +22,7 @@ const state = {
   promo: '',
   quote: null,
   afterLogin: 'home',
+  rescheduleBooking: null,
   ticket: null
 };
 
@@ -97,6 +98,9 @@ async function loadUserCollections() {
 }
 
 async function navigate(page) {
+  if (!['details', 'seats', 'checkout'].includes(page)) {
+    state.rescheduleBooking = null;
+  }
   document.getElementById('app').innerHTML =
     '<div class="loading">Loading CineVerse…</div>';
 

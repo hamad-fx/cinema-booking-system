@@ -4,9 +4,14 @@ export async function showMovieDetails(state,nav,notify){
   const movieData=await api(`/movies/${state.movieId}`);
   const movie=movieData.movie;
   const app=document.getElementById('app');
-  app.innerHTML=`<div class="breadcrumb"><button id="back-movies">Movies</button> / ${esc(movie.title)}</div><section class="panel"><div class="movie-detail"><div class="mini-art" style="--accent:${/^#[\da-f]{6}$/i.test(movie.accent)?movie.accent:'#67416f'}">${esc(movie.emoji)}</div><div><span class="eyebrow">FEATURED FILM</span><h1>${esc(movie.title)}</h1><p class="muted">${esc(movie.genre)} · ${movie.duration} minutes · ★ ${esc(movie.rating)}</p><p>${esc(movie.summary)}</p></div></div><hr style="border:0;border-top:1px solid #364057"><div class="row"><h2 style="margin:8px 0">Choose a Showtime</h2><span class="chip">VIP +70 EGP / seat</span></div><div class="field" style="max-width:260px"><label for="showday">Filter show date</label><input type="date" id="showday"></div><div id="show-list" class="show-grid"></div></section>
+  app.innerHTML=`<div class="breadcrumb"><button id="back-movies">Movies</button> / ${esc(movie.title)}</div><section class="panel"><div class="movie-detail"><div class="mini-art" style="--accent:${/^#[\da-f]{6}$/i.test(movie.accent)?movie.accent:'#67416f'}">${esc(movie.emoji)}</div><div><span class="eyebrow">FEATURED FILM</span><h1>${esc(movie.title)}</h1><p class="muted">${esc(movie.genre)} · ${movie.duration} minutes · ★ ${esc(movie.rating)}</p><p>${esc(movie.summary)}</p></div></div><hr style="border:0;border-top:1px solid #364057"><div class="row"><h2 style="margin:8px 0">${state.rescheduleBooking ? 'Choose a New Showtime' : 'Choose a Showtime'}</h2><span class="chip">VIP +70 EGP / seat</span></div><div class="field" style="max-width:260px"><label for="showday">Filter show date</label><input type="date" id="showday"></div><div id="show-list" class="show-grid"></div></section>
   <section class="section panel"><h2>Audience Reviews</h2><div id="reviews">${movieData.reviews.length?movieData.reviews.map(r=>`<div class="review"><strong>${'★'.repeat(r.stars)}${'☆'.repeat(5-r.stars)}</strong> · <b>${esc(r.name)}</b><p class="muted">${esc(r.comment)}</p></div>`).join(''):'<p class="muted">No reviews yet. Be the first!</p>'}</div><div id="review-form"></div></section>`;
-  document.getElementById('back-movies').onclick=()=>nav('home');
+  document.getElementById('back-movies').onclick = () =>
+    nav(state.rescheduleBooking ? 'bookings' : 'home');
+
+  if (state.rescheduleBooking) {
+    document.getElementById('back-movies').textContent = 'My Bookings';
+  }
   const day=document.getElementById('showday');day.min=new Date().toLocaleDateString('en-CA');
   
   let showRequest = 0;
@@ -25,9 +30,16 @@ export async function showMovieDetails(state,nav,notify){
       // Ignore older requests if the user changes the date quickly.
       if (requestId !== showRequest) return;
 
-      const showtimes = Array.isArray(result.showtimes)
+      let showtimes = Array.isArray(result.showtimes)
         ? result.showtimes
         : [];
+
+      if (state.rescheduleBooking) {
+        showtimes = showtimes.filter(s =>
+          Number(s.id) !== Number(state.rescheduleBooking.showtime_id)
+          && new Date(s.show_date + 'T' + s.show_time) > new Date()
+        );
+      }
 
       if (showtimes.length === 0) {
         showList.innerHTML =

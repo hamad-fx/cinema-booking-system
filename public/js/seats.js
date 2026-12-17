@@ -44,6 +44,15 @@ export async function showSeats(state, nav, notify) {
     state.showtime = showtime;
     state.products = snackData.snacks;
 
+    if (state.rescheduleBooking) {
+        state.snackQty = Object.fromEntries(
+            (state.rescheduleBooking.snack_items || [])
+                .map(item => [item.id, item.quantity])
+        );
+
+        state.promo = state.rescheduleBooking.promo_code || '';
+    }
+
     const taken = new Set(occupied);
 
     state.selectedSeats = state.selectedSeats.filter(
@@ -395,7 +404,11 @@ function renderMap() {
 
         food.querySelectorAll('[data-snack]').forEach(button => {
 
+            button.disabled = Boolean(state.rescheduleBooking);
+
             button.onclick = () => {
+
+                if (state.rescheduleBooking) return;
 
                 const id = button.dataset.snack;
                 const delta = Number(button.dataset.delta);
@@ -447,6 +460,12 @@ function renderMap() {
     }
 
     // Promo codes.
+    if (state.rescheduleBooking) {
+        document.getElementById('promo').value = state.promo;
+        document.getElementById('promo').disabled = true;
+        document.getElementById('apply-promo').disabled = true;
+    }
+
     document.getElementById('apply-promo').onclick = () => {
 
         const code = document

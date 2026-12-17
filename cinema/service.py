@@ -1,10 +1,10 @@
 
 """Movie booking domain services (members 1–4). Server always computes prices and seat availability."""
+
 import re
 import secrets
 import sqlite3
-from datetime import date
-
+from datetime import date, datetime
 from .db import connect, as_dict
 
 
@@ -313,7 +313,7 @@ def get_bookings(user_id):
         bookings = []
 
         for row in db.execute(
-            '''SELECT b.*,m.title movie_title,m.emoji movie_emoji,
+            '''SELECT b.*,m.id movie_id,m.title movie_title,m.emoji movie_emoji,
                s.show_date,s.show_time,s.hall
                FROM bookings b
                JOIN showtimes s ON s.id=b.showtime_id
@@ -336,7 +336,7 @@ def get_bookings(user_id):
             item['snack_items'] = [
                 as_dict(x)
                 for x in db.execute(
-                    '''SELECT sn.name,bs.quantity,bs.price
+                    '''SELECT sn.id,sn.name,bs.quantity,bs.price
                        FROM booking_snacks bs
                        JOIN snacks sn ON sn.id=bs.snack_id
                        WHERE bs.booking_id=?''',
@@ -386,6 +386,212 @@ def cancel_booking(user_id, booking_id):
 
         return {'cancelled': True}
 
+def reschedule_booking(user_id, data):
+    """Reschedule an existing confirmed booking."""
+
+    if not isinstance(data, dict):
+        raise ServiceError('Invalid rescheduling request')
+
+    try:
+        booking_id = int(data.get('booking_id'))
+        showtime_id = int(data.get('showtime_id'))
+    except (TypeError, ValueError):
+        raise ServiceError('Invalid booking or showtime')
+
+    seats = data.get('seats')
+
+    db = connect()
+
+    try:
+        db.execute('BEGIN IMMEDIATE')
+
+        # 1. Validate booking ownership
+        booking = db.execute(
+            '''SELECT b.*, s.movie_id,
+                      s.show_date, s.show_time
+               FROM bookings b
+               JOIN showtimes s
+               ON s.id = b.showtime_id
+               WHERE b.id = ? AND b.user_id = ?''',
+            (booking_id, user_id)
+        ).fetchone()
+
+        if not booking:
+            raise ServiceError('Booking not found', 404)
+
+        # 2. Validate booking status
+        if booking['status'] != 'confirmed':
+            raise ServiceError(
+                'Only confirmed bookings can be rescheduled'
+            )
+
+        # 3. Prevent rescheduling expired bookings
+        old_show_datetime = datetime.fromisoformat(
+            f"{booking['show_date']}T{booking['show_time']}"
+        )
+
+        if old_show_datetime <= datetime.now():
+            raise ServiceError(
+                'Past bookings cannot be rescheduled'
+            )
+
+        # 4. Validate new showtime
+        new_show = db.execute(
+            '''SELECT s.*
+               FROM showtimes s
+               JOIN movies m ON m.id = s.movie_id
+               WHERE s.id = ?
+               AND s.active = 1
+               AND m.active = 1''',
+            (showtime_id,)
+        ).fetchone()
+
+        if not new_show:
+            raise ServiceError('Showtime unavailable', 404)
+
+        if new_show['movie_id'] != booking['movie_id']:
+            raise ServiceError(
+                'You can only reschedule the same movie'
+            )
+
+        new_show_datetime = datetime.fromisoformat(
+            f"{new_show['show_date']}T{new_show['show_time']}"
+        )
+
+        if new_show_datetime <= datetime.now():
+            raise ServiceError(
+                'Choose a future showtime'
+            )
+
+        if showtime_id == booking['showtime_id']:
+            raise ServiceError(
+                'Choose a different showtime'
+            )
+
+        # 5. Preserve existing snacks and promo code
+        snacks = [
+            {
+                'id': row['snack_id'],
+                'quantity': row['quantity']
+            }
+            for row in db.execute(
+                '''SELECT snack_id, quantity
+                   FROM booking_snacks
+                   WHERE booking_id = ?''',
+                (booking_id,)
+            )
+        ]
+
+        # 6. Recalculate booking price
+        quote = calculate_quote(
+            db,
+            showtime_id,
+            seats,
+            snacks,
+            booking['promo_code'] or ''
+        )
+
+        # 7. Check seat availability
+        occupied = {
+            row['seat']
+            for row in db.execute(
+                '''SELECT seat
+                   FROM booking_seats
+                   WHERE showtime_id = ?
+                   AND booking_id != ?''',
+                (showtime_id, booking_id)
+            )
+        }
+
+        if occupied.intersection(seats):
+            raise ServiceError(
+                'Selected seats are no longer available',
+                409
+            )
+
+        old_total = booking['total']
+
+        # 8. Release old seats
+        db.execute(
+            'DELETE FROM booking_seats WHERE booking_id = ?',
+            (booking_id,)
+        )
+
+        # 9. Reserve new seats
+        db.executemany(
+            '''INSERT INTO booking_seats(
+                   showtime_id,
+                   seat,
+                   booking_id,
+                   price
+               )
+               VALUES (?, ?, ?, ?)''',
+            [
+                (
+                    showtime_id,
+                    seat,
+                    booking_id,
+                    quote['ticket_prices'][seat]
+                )
+                for seat in seats
+            ]
+        )
+
+        # 10. Update existing snack prices
+        db.executemany(
+            '''UPDATE booking_snacks
+               SET price = ?
+               WHERE booking_id = ?
+               AND snack_id = ?''',
+            [
+                (item['price'], booking_id, item['id'])
+                for item in quote['snack_items']
+            ]
+        )
+
+        # 11. Update the original booking
+        db.execute(
+            '''UPDATE bookings
+               SET showtime_id = ?,
+                   total = ?,
+                   discount = ?,
+                   promo_code = ?
+               WHERE id = ?''',
+            (
+                showtime_id,
+                quote['total'],
+                quote['discount'],
+                quote['promo'],
+                booking_id
+            )
+        )
+
+        db.commit()
+
+        return {
+            'rescheduled': True,
+            'id': booking_id,
+            'code': booking['code'],
+            'old_showtime_id': booking['showtime_id'],
+            'new_showtime_id': showtime_id,
+            'old_total': old_total,
+            'new_total': quote['total'],
+            'price_difference': quote['total'] - old_total,
+            'seats': seats
+        }
+
+    except sqlite3.IntegrityError:
+        db.rollback()
+        raise ServiceError(
+            'Seats are no longer available', 409
+        )
+
+    except Exception:
+        db.rollback()
+        raise
+
+    finally:
+        db.close()
 
 def review_movie(user_id, data):
     try:

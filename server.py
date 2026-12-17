@@ -20,7 +20,8 @@ from cinema.db import connect, init_db, as_dict
 from cinema.analytics import get_admin_insights
 from cinema.service import (ServiceError, list_movies, list_showtimes, get_seatmap,
                             get_bookings, create_booking, cancel_booking, review_movie,
-                            add_to_watchlist, remove_from_watchlist, get_watchlist)
+                            add_to_watchlist, remove_from_watchlist, get_watchlist,
+                            reschedule_booking)
 
 from cinema.admin_service import (
     update_showtime,
@@ -320,6 +321,16 @@ class Handler(BaseHTTPRequestHandler):
                 user=self.require_user()
                 bid=int(path.split('/')[3])
                 return self.send_json(cancel_booking(user['id'],bid))
+
+            if re.fullmatch(r'/api/bookings/\d+/reschedule',path):
+                user=self.require_user()
+                bid=int(path.split('/')[3])
+                if not isinstance(data, dict):
+                    raise ServiceError('Invalid rescheduling request')
+                data['booking_id']=bid
+                return self.send_json({
+                    'booking':reschedule_booking(user['id'],data)
+                })
 
             if re.fullmatch(r'/api/favorites/\d+',path):
                 user=self.require_user()
