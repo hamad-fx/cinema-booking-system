@@ -1,0 +1,378 @@
+
+/* =========================
+   ADMIN DASHBOARD
+========================= */
+
+.admin-analytics {
+    margin: 30px 0;
+}
+
+.dashboard-tabs {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(170px, 1fr));
+    gap: 16px;
+}
+
+.dashboard-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 22px;
+    min-width: 0;
+    min-height: 165px;
+    background: linear-gradient(
+        145deg, #1b2230, #11151e
+    );
+    border: 1px solid #303747;
+    border-radius: 18px;
+    color: white;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: 0.3s ease;
+}
+
+.dashboard-tab:hover {
+    transform: translateY(-5px);
+    border-color: #facc15;
+    box-shadow: 0 8px 25px #0004;
+}
+
+.dashboard-tab.selected {
+    border-color: #facc15;
+    background: linear-gradient(
+        145deg, #30291a, #171b24
+    );
+    box-shadow: 0 0 20px #facc1510;
+}
+
+.dashboard-tab:focus-visible {
+    outline: 2px solid #facc15;
+    outline-offset: 4px;
+}
+
+.dashboard-icon {
+    font-size: 30px;
+}
+
+.analytics-label {
+    font-size: 13px;
+    color: #94a3b8;
+}
+
+.dashboard-value {
+    font-size: 21px;
+    color: #facc15;
+    overflow-wrap: anywhere;
+}
+
+.analytics-hint {
+    font-size: 12px;
+    color: #94a3b8;
+    margin-top: auto;
+}
+
+/* =========================
+   TAB CONTENT
+========================= */
+
+.dashboard-content {
+    margin-top: 28px;
+    padding: 28px;
+    border-radius: 22px;
+    background: #10141d;
+    border: 1px solid #293140;
+    animation: dashboardEnter 0.4s ease;
+}
+
+.dashboard-content[hidden],
+#admin-management[hidden] {
+    display: none !important;
+}
+
+.dashboard-content h2 {
+    font-size: 27px;
+    margin-bottom: 10px;
+}
+
+.visual-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+    gap: 22px;
+    margin-top: 24px;
+}
+
+.visual-chart {
+    background: #171d29;
+    border: 1px solid #303747;
+    border-radius: 18px;
+    padding: 24px;
+    margin: 15px 0;
+    min-width: 0;
+}
+
+.visual-chart h3 {
+    color: #f1f5f9;
+    font-size: 18px;
+    margin-bottom: 25px;
+}
+
+/* =========================
+   ANIMATED BAR CHART
+========================= */
+
+.chart-row {
+    margin-bottom: 23px;
+}
+
+.chart-row-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+    font-size: 14px;
+}
+
+.chart-row-header strong {
+    color: #facc15;
+    white-space: nowrap;
+}
+
+.chart-track {
+    height: 16px;
+    background: #293140;
+    border-radius: 30px;
+    overflow: hidden;
+}
+
+.chart-fill {
+    width: 0;
+    height: 100%;
+    border-radius: 30px;
+    transition:
+        width 1.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* =========================
+   ANIMATED DONUT CHART
+========================= */
+
+.donut-wrapper {
+    position: relative;
+    max-width: 280px;
+    margin: 10px auto 25px;
+}
+
+.donut-svg {
+    display: block;
+    width: 100%;
+}
+
+.donut-segment {
+    transition:
+        stroke-dasharray 1.4s ease;
+}
+
+.donut-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    pointer-events: none;
+    gap: 8px;
+}
+
+.donut-center small {
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+.donut-center strong {
+    color: #facc15;
+    font-size: clamp(15px, 2vw, 24px);
+}
+
+.chart-legend {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.legend-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+}
+
+.legend-row strong {
+    margin-left: auto;
+    white-space: nowrap;
+}
+
+.legend-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+/* =========================
+   MOVIE INSIGHTS
+========================= */
+
+.movie-insights-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(210px, 1fr));
+    gap: 18px;
+    margin: 25px 0;
+}
+
+.movie-insight-card {
+    background: #1b2230;
+    border: 1px solid #303747;
+    border-radius: 16px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: 0.25s ease;
+}
+
+.movie-insight-card:hover {
+    transform: translateY(-4px);
+    border-color: #facc15;
+}
+
+.movie-insight-icon {
+    font-size: 30px;
+}
+
+.movie-show-count {
+    color: #facc15;
+    font-size: 36px;
+}
+
+.movie-insight-card small {
+    color: #94a3b8;
+}
+
+/* =========================
+   LIFETIME INSIGHTS
+========================= */
+
+.lifetime-total {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 25px 0;
+    padding: 30px;
+    border-radius: 18px;
+    background: linear-gradient(
+        135deg, #30291a, #171d29
+    );
+    border: 1px solid #66521e;
+}
+
+.lifetime-total small {
+    color: #94a3b8;
+}
+
+.lifetime-total strong {
+    color: #facc15;
+    font-size: 38px;
+}
+
+/* =========================
+   BOOKING DETAILS
+========================= */
+
+.booking-details {
+    background: #171d29;
+    border: 1px solid #303747;
+    border-radius: 14px;
+    padding: 18px;
+    margin-top: 20px;
+}
+
+.booking-details summary {
+    color: #facc15;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.insights-scroll {
+    overflow-x: auto;
+    margin-top: 20px;
+}
+
+.insights-scroll .table {
+    width: 100%;
+    white-space: nowrap;
+}
+
+#admin-management {
+    animation: dashboardEnter 0.4s ease;
+}
+
+/* =========================
+   ANIMATIONS
+========================= */
+
+@keyframes dashboardEnter {
+
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+}
+
+@media (max-width: 768px) {
+
+    .dashboard-tabs {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+
+    .visual-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .dashboard-content {
+        padding: 16px;
+    }
+
+    .visual-chart {
+        padding: 16px;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .chart-fill,
+    .donut-segment,
+    .dashboard-tab,
+    .movie-insight-card {
+        transition: none;
+    }
+
+    .dashboard-content,
+    #admin-management {
+        animation: none;
+    }
+
+}

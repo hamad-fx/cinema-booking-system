@@ -1,6 +1,7 @@
 
 /** Admin dashboard and movie/showtime management. */
 import {api, esc, money} from './api.js';
+import {renderAnalytics, bindAnalytics} from './admin-analytics.js';
 
 export async function showAdmin(state, nav, notify) {
   if (state.user?.role !== 'admin') {
@@ -17,9 +18,22 @@ export async function showAdmin(state, nav, notify) {
     ]);
 
     const {stats, recent} = dashboard;
+    let insights = null;
+
+    const reopenManagement = Boolean(
+      document.querySelector('[data-insight="management"].selected')
+    );
+
+    try {
+      insights = await api('/admin/insights');
+    } catch (err) {
+      console.warn('Analytics unavailable:', err.message);
+    }
+
     const movies = movieResult.movies || [];
     const showtimes = showtimeResult.showtimes || [];
     const activeMovies = movies.filter(m => Number(m.active) === 1);
+    state.movies = [...activeMovies].sort((a, b) => a.id - b.id);
 
     const movieOptions = activeMovies.map(m =>
       `<option value="${m.id}">${esc(m.title)}</option>`
@@ -73,20 +87,9 @@ export async function showAdmin(state, nav, notify) {
           Revenue shown below is simulated booking revenue.
         </p>
 
-        <div class="stats">
-          ${[
-            ['Movies', stats.movies],
-            ['Showtimes', stats.shows],
-            ['Confirmed Bookings', stats.bookings],
-            ['Demo Revenue', money(stats.revenue)]
-          ].map(([k, v]) => `
-            <div class="stat">
-              <span class="muted small">${k}</span>
-              <span class="big">${v}</span>
-            </div>
-          `).join('')}
-        </div>
+        ${renderAnalytics(stats, insights)}
 
+        <div id="admin-management" hidden>
         <div class="admin-forms">
           <div class="panel">
             <h2>Add Movie</h2>
@@ -109,6 +112,10 @@ export async function showAdmin(state, nav, notify) {
                 <label>Duration in minutes</label>
                 <input name="duration" type="number"
                   min="30" max="300" value="120" required>
+              </div>
+              <div class="field">
+                <label>Release Date</label>
+                <input name="release_date" type="date">
               </div>
               <div class="field">
                 <label>Summary</label>
@@ -326,10 +333,17 @@ export async function showAdmin(state, nav, notify) {
             </table>
           </div>
         </div>
+        </div>
       </section>
     `;
 
-    const app = document.getElementById('app');
+    bindAnalytics(insights);
+
+    if (reopenManagement) {
+      document.querySelector('[data-insight="management"]')?.click();
+    }
+
+    const app = document.getElementById('admin-management');
     const modal = document.getElementById('showtime-modal');
 
     const dateInput = document.getElementById('admin-date');
@@ -376,7 +390,8 @@ export async function showAdmin(state, nav, notify) {
           title: f.get('title'),
           genre: f.get('genre'),
           duration: Number(f.get('duration')),
-          summary: f.get('summary')
+          summary: f.get('summary'),
+          release_date: f.get('release_date')
         });
 
         notify('Movie added successfully.');

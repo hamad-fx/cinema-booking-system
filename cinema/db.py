@@ -1,3 +1,4 @@
+
 """SQLite schema and sample data. Member 4 owns bookings; Member 5 maintains schema migrations."""
 import os
 import sqlite3
@@ -39,7 +40,8 @@ def init_db():
           id INTEGER PRIMARY KEY, title TEXT NOT NULL, genre TEXT NOT NULL,
           duration INTEGER NOT NULL, rating TEXT NOT NULL DEFAULT 'NR',
           summary TEXT NOT NULL, emoji TEXT NOT NULL DEFAULT '🎬', accent TEXT NOT NULL DEFAULT '#9f345c',
-          active INTEGER NOT NULL DEFAULT 1
+          active INTEGER NOT NULL DEFAULT 1,
+          release_date TEXT
         );
         CREATE TABLE IF NOT EXISTS showtimes (
           id INTEGER PRIMARY KEY, movie_id INTEGER NOT NULL REFERENCES movies(id),
@@ -50,6 +52,12 @@ def init_db():
         CREATE TABLE IF NOT EXISTS favorites (
           user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
           movie_id INTEGER NOT NULL REFERENCES movies(id), PRIMARY KEY(user_id,movie_id)
+        );
+        CREATE TABLE IF NOT EXISTS watchlist (
+          user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          movie_id INTEGER NOT NULL REFERENCES movies(id),
+          created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+          PRIMARY KEY(user_id, movie_id)
         );
         CREATE TABLE IF NOT EXISTS reviews (
           id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id),
@@ -80,6 +88,16 @@ def init_db():
           PRIMARY KEY(booking_id,snack_id)
         );
         ''')
+                # Migration: Add movie release date to existing databases.
+        movie_columns = {
+            column['name']
+            for column in db.execute('PRAGMA table_info(movies)')
+        }
+
+        if 'release_date' not in movie_columns:
+            db.execute(
+                'ALTER TABLE movies ADD COLUMN release_date TEXT'
+            )
         if not db.execute('SELECT 1 FROM movies LIMIT 1').fetchone():
             db.executemany('''INSERT INTO movies(title,genre,duration,rating,summary,emoji,accent)
                 VALUES(?,?,?,?,?,?,?)''', [
