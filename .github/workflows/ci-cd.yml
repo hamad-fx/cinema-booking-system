@@ -11,6 +11,9 @@ on:
       - seif
       - naged
       - 'feature/**'
+      - 'chore/**'
+      - 'test/**'
+      - 'fix/**'
 
   pull_request:
     branches: [main]
@@ -25,17 +28,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+
+  # ==================================================
+  # PYTHON VALIDATION, TESTING AND CODE COVERAGE
+  # ==================================================
+
   validate-and-test:
+
     name: CI (Python ${{ matrix.python-version }})
+
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+
+    timeout-minutes: 15
 
     strategy:
       fail-fast: false
+
       matrix:
         python-version: ['3.11', '3.12', '3.13']
 
     steps:
+
       - name: Checkout repository
         uses: actions/checkout@v6
 
@@ -50,50 +63,263 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Install dependencies
-        run: python -m pip install -r requirements.txt
+      - name: Install project dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Install testing tools
+        run: |
+          python -m pip install "coverage>=7.6,<8"
+
+      - name: Create reports directory
+        run: mkdir -p reports
+
+      # ==============================================
+      # PYTHON VALIDATION
+      # ==============================================
 
       - name: Compile Python files
-        run: python -m compileall -q cinema server.py tests
+        run: |
+          python -m compileall -q cinema server.py tests
+
+      # ==============================================
+      # JAVASCRIPT VALIDATION
+      # ==============================================
 
       - name: Check JavaScript syntax
         shell: bash
         run: |
           set -e
+
           while IFS= read -r -d '' file; do
             echo "Checking $file"
             node --check "$file"
           done < <(find public/js -name '*.js' -print0)
 
-      - name: Run integration tests
+      # ==============================================
+      # AUTOMATED TESTING
+      # ==============================================
+
+      - name: Run automated tests with coverage
         shell: bash
         run: |
-          mkdir -p reports
+          set -e
           set -o pipefail
-          python -m unittest discover -s tests -v 2>&1 | tee reports/test-results.txt
 
-      - name: Upload test reports
+          python -m coverage run \
+            --branch \
+            --source=cinema,server \
+            -m unittest discover -s tests -v \
+            2>&1 | tee reports/test-results.txt
+
+      # ==============================================
+      # CODE COVERAGE REPORTS
+      # ==============================================
+
+      - name: Generate coverage reports
+        if: always()
+        shell: bash
+        run: |
+          if [ ! -f .coverage ]; then
+            echo "No coverage data available."
+            exit 0
+          fi
+
+          set -e
+          set -o pipefail
+
+          python -m coverage report -m \
+            | tee reports/coverage-summary.txt
+
+          python -m coverage html \
+            -d reports/htmlcov
+
+          python -m coverage xml \
+            -o reports/coverage.xml
+
+          python -m coverage json \
+            -o reports/coverage.json
+
+      # ==============================================
+      # GITHUB ACTIONS SUMMARY
+      # ==============================================
+
+      - name: Publish test summary
+        if: always()
+        shell: bash
+        run: |
+          echo "## CineVerse Automated Testing" \
+            >> "$GITHUB_STEP_SUMMARY"
+
+          echo "**Python version:** ${{ matrix.python-version }}" \
+            >> "$GITHUB_STEP_SUMMARY"
+
+          if [ -f reports/test-results.txt ]; then
+            echo '```text' >> "$GITHUB_STEP_SUMMARY"
+            tail -n 8 reports/test-results.txt \
+              >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          if [ -f reports/coverage-summary.txt ]; then
+            echo "### Code Coverage" \
+              >> "$GITHUB_STEP_SUMMARY"
+
+            echo '```text' >> "$GITHUB_STEP_SUMMARY"
+
+            cat reports/coverage-summary.txt \
+              >> "$GITHUB_STEP_SUMMARY"
+
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # ==============================================
+      # UPLOAD TESTING ARTIFACTS
+      # ==============================================
+
+      - name: Upload test and coverage reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: test-results-python-${{ matrix.python-version }}
           path: reports/
           retention-days: 14
+          if-no-files-found: warn
 
-  deploy:
-    name: Trigger Render deployment
-    needs: validate-and-test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+  # ==================================================
+  # SECURITY AND DEPENDENCY SCANNING
+  # ==================================================
+
+  security-checks:
+
+    name: Security and Dependency Checks
+
     runs-on: ubuntu-latest
 
+    timeout-minutes: 10
+
     steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Install security tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "bandit>=1.8,<2" "pip-audit>=2.7,<3"
+
+      - name: Create security reports directory
+        run: mkdir -p reports/security
+
+      - name: Scan Python source code
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+
+          python -m bandit \
+            -r cinema server.py \
+            -f txt \
+            2>&1 | tee reports/security/bandit-results.txt
+
+      - name: Audit project dependencies
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+
+          python -m pip_audit \
+            -r requirements.txt \
+            2>&1 | tee reports/security/dependency-audit.txt
+
+      - name: Publish security summary
+        if: always()
+        shell: bash
+        run: |
+          echo "## CineVerse Security Checks" \
+            >> "$GITHUB_STEP_SUMMARY"
+
+          for report in reports/security/*.txt; do
+
+            if [ -f "$report" ]; then
+
+              echo "### $(basename "$report")" \
+                >> "$GITHUB_STEP_SUMMARY"
+
+              echo '```text' >> "$GITHUB_STEP_SUMMARY"
+
+              tail -n 80 "$report" \
+                >> "$GITHUB_STEP_SUMMARY"
+
+              echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+            fi
+
+          done
+
+      - name: Upload security reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-reports
+          path: reports/security/
+          retention-days: 14
+          if-no-files-found: warn
+
+
+  # ==================================================
+  # CONTINUOUS DEPLOYMENT TO RENDER
+  # ==================================================
+
+  deploy:
+
+    name: Trigger Render deployment
+
+    needs:
+      - validate-and-test
+      - security-checks
+
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 5
+
+    steps:
+
       - name: Deploy using the configured secret hook
+
         env:
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+
+        shell: bash
+
         run: |
+
           if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
+
             echo 'No Render deployment hook configured; skipping deployment.'
+
             exit 0
+
           fi
-          curl --fail --show-error --silent --request POST "$RENDER_DEPLOY_HOOK_URL"
-          echo 'Deployment requested.'
+
+          curl \
+            --fail \
+            --show-error \
+            --silent \
+            --connect-timeout 15 \
+            --max-time 60 \
+            --request POST \
+            "$RENDER_DEPLOY_HOOK_URL" \
+            --output /dev/null
+
+          echo 'Deployment requested successfully.'
