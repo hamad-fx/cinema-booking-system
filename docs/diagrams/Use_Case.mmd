@@ -1,19 +1,74 @@
 flowchart LR
     V["Visitor"]
-    C["Customer"]
-    A["Admin"]
-    subgraph CineVerse["CineVerse Cinema Booking System"]
-      U1([Browse and search movies])
-      U2([View movie details and showtimes])
-      U3([View available seats])
-      U4([Register or sign in])
-      U5([Reserve seats and confirm demo booking])
-      U6([Print ticket QR])
-      U7([View and cancel bookings])
-      U8([Manage favorites and reviews])
-      U9([Add movies and showtimes])
-      U10([View booking analytics])
+    C["Registered Customer"]
+    A["Administrator"]
+
+    subgraph CineVerse["CineVerse Cinema Booking System - Phase 2"]
+
+        subgraph Public["Movie Discovery"]
+            U1([Browse and search movies])
+            U2([Filter movies by genre and rating])
+            U3([View movie details and showtimes])
+            U4([View cinema seat availability])
+            U5([Register or sign in])
+        end
+
+        subgraph Booking["Booking Management"]
+            U6([Select seats using 2D or 3D view])
+            U7([Select refreshments and apply promo codes])
+            U8([Confirm demo booking])
+            U9([View and print digital ticket])
+            U10([View booking history])
+            U11([Cancel eligible booking])
+        end
+
+        subgraph Account["Account Management"]
+            U12([View personal profile])
+            U13([Update name and email])
+            U14([Change password])
+            U15([Log out])
+        end
+
+        subgraph Collection["Personal Movie Collection"]
+            U16([Manage favorites])
+            U17([Manage watchlist])
+            U18([Submit or update movie reviews])
+        end
+
+        subgraph Administration["Cinema Administration"]
+            U19([Access admin dashboard])
+            U20([Create movies])
+            U21([Edit or deactivate movies])
+            U22([Create showtimes])
+            U23([Edit or deactivate showtimes])
+            U24([View booking statistics])
+            U25([Analyze revenue])
+            U26([Analyze cinema occupancy])
+            U27([View interactive analytics charts])
+        end
     end
-    V --> U1 & U2 & U3 & U4
-    C --> U1 & U2 & U3 & U5 & U6 & U7 & U8
-    A --> U9 & U10
+
+    V --> U1 & U2 & U3 & U4 & U5
+
+    C --> U1 & U2 & U3 & U4
+    C --> U6 & U7 & U8 & U9 & U10 & U11
+    C --> U12 & U13 & U14 & U15
+    C --> U16 & U17 & U18
+
+    A --> U5 & U12 & U13 & U14 & U15
+    A --> U19 & U20 & U21 & U22 & U23
+    A --> U24 & U25 & U26 & U27
+
+    classDef actor fill:#26364d,color:#ffffff,stroke:#172033
+    classDef public fill:#dbeafe,color:#172554,stroke:#2563eb
+    classDef booking fill:#dcfce7,color:#14532d,stroke:#16a34a
+    classDef account fill:#f3e8ff,color:#581c87,stroke:#9333ea
+    classDef collection fill:#fef3c7,color:#78350f,stroke:#d97706
+    classDef admin fill:#ffe4e6,color:#881337,stroke:#e11d48
+
+    class V,C,A actor
+    class U1,U2,U3,U4,U5 public
+    class U6,U7,U8,U9,U10,U11 booking
+    class U12,U13,U14,U15 account
+    class U16,U17,U18 collection
+    class U19,U20,U21,U22,U23,U24,U25,U26,U27 admin
