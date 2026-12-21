@@ -11,6 +11,8 @@ export async function showCatalog(
   watchlistOnly = false
 ) {
   const app = document.getElementById('app');
+  let currentPage = 1;
+  const moviesPerPage = 6;
 
   if (!state.watchlist) state.watchlist = [];
   if (!state.favorites) state.favorites = [];
@@ -121,6 +123,7 @@ export async function showCatalog(
 
     <p id="results-count" class="muted small"></p>
     <div id="movie-grid" class="grid"></div>
+    <div id="movie-pagination"></div>
   </section>
   `;
 
@@ -159,7 +162,7 @@ export async function showCatalog(
         String(m.summary || '').toLowerCase().includes(search);
 
       const matchesGenre = !genre || m.genre === genre;
-      const matchesRating = Number(m.rating) >= rating;
+      const matchesRating = rating === 0 || Number(m.rating) >= rating;
 
       const matchesCollection =
         !collectionOnly || savedIds.includes(Number(m.id));
@@ -210,6 +213,12 @@ export async function showCatalog(
       `Showing ${movies.length} of ${totalMovies} movies`;
 
     const displayedMovies = [...movies];
+    const totalPages = Math.ceil(movies.length / moviesPerPage);
+
+    currentPage = Math.min(
+    currentPage,
+    Math.max(totalPages, 1)
+);
 
     if (collectionOnly) {
       const sort = document.getElementById('movie-sort').value;
@@ -232,9 +241,14 @@ export async function showCatalog(
         );
       }
     }
+      const startIndex = (currentPage - 1) * moviesPerPage;
 
-    grid.innerHTML = displayedMovies.length
-      ? displayedMovies.map(m => {
+    const pageMovies = displayedMovies.slice(
+    startIndex,
+    startIndex + moviesPerPage
+);
+    grid.innerHTML = pageMovies.length
+      ? pageMovies.map(m => {
           const isFavorite = state.favorites.includes(Number(m.id));
           const isWatchlisted = state.watchlist.includes(Number(m.id));
 
@@ -301,7 +315,46 @@ export async function showCatalog(
             : 'No movies match your search.'}
         </div>
       `;
+    const pagination = document.getElementById('movie-pagination');
 
+pagination.innerHTML = totalPages > 1 ? `
+  <div class="actions" style="justify-content:center; margin:24px 0; gap:8px">
+    <button class="secondary" id="prev-page"
+      ${currentPage === 1 ? 'disabled' : ''}>
+      ← Previous
+    </button>
+
+    ${Array.from({length: totalPages}, (_, i) => `
+      <button
+        class="${currentPage === i + 1 ? 'primary' : 'secondary'}"
+        data-page="${i + 1}">
+        ${i + 1}
+      </button>
+    `).join('')}
+
+    <button class="secondary" id="next-page"
+      ${currentPage === totalPages ? 'disabled' : ''}>
+      Next →
+    </button>
+  </div>
+` : '';
+
+document.getElementById('prev-page')?.addEventListener('click', () => {
+  currentPage--;
+  draw();
+});
+
+document.getElementById('next-page')?.addEventListener('click', () => {
+  currentPage++;
+  draw();
+});
+
+pagination.querySelectorAll('[data-page]').forEach(button => {
+  button.onclick = () => {
+    currentPage = Number(button.dataset.page);
+    draw();
+  };
+});
     const browseButton = document.getElementById('browse-movies');
 
     if (browseButton) {
@@ -386,13 +439,26 @@ export async function showCatalog(
 
   draw();
 
-  document.getElementById('movie-search').oninput = draw;
-  document.getElementById('movie-genre').onchange = draw;
+document.getElementById('movie-search').oninput = () => {
+  currentPage = 1;
+  draw();
+};
+
+document.getElementById('movie-genre').onchange = () => {
+  currentPage = 1;
+  draw();
+};
 
   if (collectionOnly) {
-    document.getElementById('movie-sort').onchange = draw;
+    document.getElementById('movie-sort').onchange = () => {
+  currentPage = 1;
+  draw();
+};
   } else {
-    document.getElementById('movie-rating').onchange = draw;
+    document.getElementById('movie-rating').onchange = () => {
+  currentPage = 1;
+  draw();
+};
   }
 
   document.getElementById('reset-filters').onclick = () => {
