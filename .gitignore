@@ -12,3 +12,10 @@ __pycache__/
 coverage/
 *.db
 venv/
+# Testing and coverage reports
+.coverage
+.coverage.*
+htmlcov/
+reports/
+coverage.xml
+coverage.json
