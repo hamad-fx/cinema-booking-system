@@ -1,17 +1,100 @@
 flowchart TD
-    A([Start]) --> B[Browse movies]
-    B --> C[Select a movie and showtime]
-    C --> D[View seat map]
-    D --> E[Select 1 to 8 seats]
-    E --> F{Any seats available?}
-    F -- No --> D
-    F -- Yes --> G[Optional snacks and promo]
-    G --> H{Logged in?}
-    H -- No --> I[Sign in or register]
-    I --> H
-    H -- Yes --> J[Review server-priced checkout]
-    J --> K[Submit confirmation]
-    K --> L{Transaction succeeds?}
-    L -- No, conflict --> D
-    L -- Yes --> M[View booking and ticket]
-    M --> N([End])
+    Start([Start]) --> Home[Open CineVerse]
+
+    Home --> Action{Choose an action}
+
+    Action -->|New booking| Browse[Browse, search and filter movies]
+    Browse --> Movie[Select a movie]
+    Movie --> Details[View movie details and showtimes]
+    Details --> Showtime[Select a showtime]
+    Showtime --> SeatMap[Load seat availability]
+
+    SeatMap --> ViewMode[Explore seat selection and 3D cinema]
+    ViewMode --> SelectSeats[Select or deselect seats]
+    SelectSeats --> ValidSeats{Valid seat selection?}
+
+    ValidSeats -->|No| SelectSeats
+    ValidSeats -->|Yes| Extras[Select optional snacks and promo code]
+
+    Extras --> LoginCheck{Authenticated?}
+    LoginCheck -->|No| Login[Sign in or register]
+    Login --> LoginResult{Authentication successful?}
+    LoginResult -->|No| Login
+    LoginResult -->|Yes| Checkout
+    LoginCheck -->|Yes| Checkout[Review booking details and estimated total]
+
+    Checkout --> Confirm{Confirm simulated booking?}
+    Confirm -->|No| SeatMap
+    Confirm -->|Yes| Submit[Submit booking request]
+
+    Submit --> Validate[Validate session, showtime, seats and pricing]
+    Validate --> ValidRequest{Valid booking request?}
+
+    ValidRequest -->|No| Error[Display validation error]
+    Error --> SeatMap
+
+    ValidRequest -->|Yes| Availability{Seats still available?}
+    Availability -->|No| Conflict[Display seat conflict and rollback]
+    Conflict --> SeatMap
+
+    Availability -->|Yes| Save[Save booking, seats and snacks]
+    Save --> Commit[Commit transaction]
+    Commit --> Success[Display booking confirmation]
+    Success --> Ticket[View or print QR ticket]
+    Ticket --> End([End])
+
+    Action -->|Manage bookings| AuthCheck{Authenticated?}
+    AuthCheck -->|No| SignIn[Sign in or register]
+    SignIn --> AuthCheck
+    AuthCheck -->|Yes| History[View My Bookings]
+
+    History --> Manage{Choose booking action}
+
+    Manage -->|View ticket| Ticket
+
+    Manage -->|Reschedule| Eligible{Confirmed future booking?}
+    Eligible -->|No| RescheduleError[Display eligibility error]
+    RescheduleError --> History
+
+    Eligible -->|Yes| NewShow[Select a different future showtime for the same movie]
+    NewShow --> NewSeats[Select available seats]
+    NewSeats --> Recalculate[Review estimated total and price difference]
+
+    Recalculate --> ConfirmChange{Confirm rescheduling?}
+    ConfirmChange -->|No| History
+    ConfirmChange -->|Yes| SubmitChange[Submit rescheduling request]
+
+    SubmitChange --> ValidateChange[Validate ownership, status, showtime and seats]
+    ValidateChange --> ChangeValid{Rescheduling valid?}
+
+    ChangeValid -->|No| Rollback[Rollback and preserve original booking]
+    Rollback --> History
+
+    ChangeValid -->|Yes| Release[Release old seats]
+    Release --> Reserve[Reserve new seats]
+    Reserve --> Update[Update original booking and pricing]
+    Update --> CommitChange[Commit transaction]
+    CommitChange --> Updated[Display updated booking]
+    Updated --> History
+
+    Manage -->|Cancel| ConfirmCancel{Confirm cancellation?}
+    ConfirmCancel -->|No| History
+    ConfirmCancel -->|Yes| CancelCheck{Confirmed booking before show date?}
+
+    CancelCheck -->|No| CancelError[Display cancellation error]
+    CancelError --> History
+
+    CancelCheck -->|Yes| Cancel[Set booking status to cancelled]
+    Cancel --> ReleaseSeats[Release reserved seats]
+    ReleaseSeats --> CancelSuccess[Display cancellation confirmation]
+    CancelSuccess --> History
+
+    Manage -->|Exit| End
+
+    classDef terminal fill:#dbeafe,stroke:#2563eb,color:#172554
+    classDef success fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef error fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+
+    class Start,End terminal
+    class Success,Updated,CancelSuccess success
+    class Error,Conflict,Rollback,CancelError,RescheduleError error
