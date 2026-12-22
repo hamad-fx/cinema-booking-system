@@ -97,10 +97,17 @@ async function loadUserCollections() {
   );
 }
 
+// Refresh the movie list from the server.
+async function refreshMovies() {
+  const response = await api('/movies');
+  state.movies = response.movies || [];
+}
+
 async function navigate(page) {
   if (!['details', 'seats', 'checkout'].includes(page)) {
     state.rescheduleBooking = null;
   }
+
   document.getElementById('app').innerHTML =
     '<div class="loading">Loading CineVerse…</div>';
 
@@ -114,6 +121,7 @@ async function navigate(page) {
 
   try {
     if (page === 'home') {
+      await refreshMovies();
       await showCatalog(state, navigate, notify);
     }
 
@@ -123,6 +131,7 @@ async function navigate(page) {
         return navigate('login');
       }
 
+      await refreshMovies();
       await showCatalog(state, navigate, notify, true);
     }
 
@@ -132,6 +141,7 @@ async function navigate(page) {
         return navigate('login');
       }
 
+      await refreshMovies();
       await showCatalog(state, navigate, notify, false, false, true);
     }
 
@@ -181,6 +191,7 @@ async function navigate(page) {
         state.afterLogin = 'profile';
         return navigate('login');
       }
+
       showProfile(state, navigate, notify);
     }
 
