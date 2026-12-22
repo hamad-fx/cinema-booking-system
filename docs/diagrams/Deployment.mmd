@@ -1,8 +1,116 @@
-flowchart LR
-    Dev["5 Developers / Feature Branches"] --> GH["GitHub Repo and Pull Requests"]
-    GH --> CI["GitHub Actions — Python and JS checks + tests"]
-    CI -->|"pass on main"| Hook["Render Deploy Hook"]
-    Hook --> App["Render Python Web Service"]
-    Users["Visitors / Customers / Admins"] -->|"HTTPS"| App
-    App --> DB["SQLite demo file (ephemeral on free tier)"]
-    App -. "future persistent alternative" .-> Pg["PostgreSQL / persistent disk"]
+flowchart TB
+
+    subgraph Development["Development Environment"]
+        Developers["Five Team Members"]
+        VSCode["Local Development - VS Code"]
+        Branches["Individual Feature Branches"]
+        LocalBrowser["Local Web Browser"]
+        LocalServer["Python HTTP Server - localhost:8000"]
+        LocalDB[("Local SQLite Database")]
+
+        Developers --> VSCode
+        VSCode --> Branches
+        VSCode --> LocalServer
+        LocalBrowser <-->|HTTP| LocalServer
+        LocalServer --> LocalDB
+    end
+
+    subgraph GitHub["GitHub Collaboration Environment"]
+        Repository["CineVerse GitHub Repository"]
+        PR["Pull Requests and Code Review"]
+        Main["Main Branch"]
+
+        Repository --> PR
+        PR -->|Approved and merged| Main
+    end
+
+    Branches -->|Git Push| Repository
+
+    subgraph CI["GitHub Actions - Continuous Integration"]
+        Trigger["Push, Pull Request or Manual Trigger"]
+
+        subgraph Testing["Validation and Testing Job"]
+            Matrix["Python 3.11, 3.12 and 3.13"]
+            Install["Install Dependencies and Testing Tools"]
+            PythonCheck["Python Compilation Check"]
+            JSCheck["JavaScript Syntax Check - Node.js 22"]
+            Tests["Automated Unit and Integration Tests"]
+            Coverage["Branch Coverage and Reports"]
+
+            Matrix --> Install
+            Install --> PythonCheck
+            PythonCheck --> JSCheck
+            JSCheck --> Tests
+            Tests --> Coverage
+        end
+
+        subgraph Security["Security and Dependency Checks Job"]
+            Bandit["Bandit Source Code Scan"]
+            Audit["pip-audit Dependency Audit"]
+            SecurityReport["Security Reports"]
+
+            Bandit --> Audit
+            Audit --> SecurityReport
+        end
+
+        Trigger --> Matrix
+        Trigger --> Bandit
+
+        Coverage --> Gate{Required CI jobs successful?}
+        SecurityReport --> Gate
+
+        Coverage --> Artifacts["Test, Coverage and Security Artifacts"]
+        SecurityReport --> Artifacts
+
+        Gate -->|No| Failed["Deployment Blocked"]
+        Gate -->|Yes| EventCheck{Push to main?}
+        EventCheck -->|No| CIComplete["CI Completed"]
+    end
+
+    Repository -->|Configured branch push| Trigger
+    PR -->|Pull request to main| Trigger
+    Main -->|Push to main| Trigger
+
+    subgraph CD["Continuous Deployment"]
+        Deploy["Deployment Job"]
+        SecretCheck{Deployment hook configured?}
+        Skip["Skip Deployment"]
+        Hook["Render Deploy Hook - GitHub Secret"]
+
+        Deploy --> SecretCheck
+        SecretCheck -->|No| Skip
+        SecretCheck -->|Yes| Hook
+    end
+
+    EventCheck -->|Yes| Deploy
+
+    subgraph Hosting["Planned Live Hosting - Render Configuration"]
+        WebService["Python Web Service"]
+        Runtime["server.py - Host 0.0.0.0 and PORT"]
+        Static["Static HTML, CSS and JavaScript"]
+        LiveDB[("SQLite Database")]
+        Health["Health Endpoint - /api/health"]
+
+        WebService --> Runtime
+        Runtime --> Static
+        Runtime --> LiveDB
+        Runtime --> Health
+    end
+
+    Hook -->|Request Deployment| WebService
+
+    Users["Visitors, Customers and Administrators"]
+    Users -.->|HTTPS after successful deployment| WebService
+
+    Persistent["Optional Future Persistent Storage"]
+    LiveDB -.-> Persistent
+
+    classDef development fill:#dbeafe,stroke:#2563eb,color:#172554
+    classDef integration fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef deployment fill:#f3e8ff,stroke:#9333ea,color:#581c87
+    classDef warning fill:#fef3c7,stroke:#d97706,color:#78350f
+
+    class Developers,VSCode,Branches,LocalBrowser,LocalServer,LocalDB development
+    class Matrix,Install,PythonCheck,JSCheck,Tests,Coverage,Bandit,Audit,SecurityReport,Artifacts integration
+    class Deploy,Hook,WebService,Runtime,Static,LiveDB,Health deployment
+    class Failed,Skip,SecretCheck warning
