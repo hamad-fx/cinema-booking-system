@@ -3,51 +3,108 @@ erDiagram
     USERS ||--o{ BOOKINGS : makes
     USERS ||--o{ REVIEWS : writes
     USERS ||--o{ FAVORITES : saves
-    MOVIES ||--o{ FAVORITES : bookmarked
+    USERS ||--o{ WATCHLIST : maintains
+
+    MOVIES ||--o{ FAVORITES : saved_in
+    MOVIES ||--o{ WATCHLIST : added_to
     MOVIES ||--o{ REVIEWS : receives
     MOVIES ||--o{ SHOWTIMES : has
-    SHOWTIMES ||--o{ BOOKINGS : reserved
-    SHOWTIMES ||--o{ BOOKING_SEATS : occupied
+
+    SHOWTIMES ||--o{ BOOKINGS : receives
+    SHOWTIMES ||--o{ BOOKING_SEATS : contains
+
     BOOKINGS ||--o{ BOOKING_SEATS : assigns
     BOOKINGS ||--o{ BOOKING_SNACKS : includes
-    SNACKS ||--o{ BOOKING_SNACKS : sold
-    USERS { int id PK
-      string name
-      string email UK
-      string password_hash
-      string role }
-    MOVIES { int id PK
-      string title
-      string genre
-      int duration }
-    SHOWTIMES { int id PK
-      int movie_id FK
-      string hall
-      date show_date
-      string show_time
-      int base_price }
-    BOOKINGS { int id PK
-      int user_id FK
-      int showtime_id FK
-      string code UK
-      int total
-      string status }
-    BOOKING_SEATS { int showtime_id PK
-      string seat PK
-      int booking_id FK
-      int price }
-    SESSIONS { string token_hash PK
-      int user_id FK
-      int expires_at }
-    REVIEWS { int id PK
-      int user_id FK
-      int movie_id FK
-      int stars }
-    FAVORITES { int user_id PK
-      int movie_id PK }
-    SNACKS { int id PK
-      string name
-      int price }
-    BOOKING_SNACKS { int booking_id PK
-      int snack_id PK
-      int quantity }
+
+    SNACKS ||--o{ BOOKING_SNACKS : references
+
+    USERS {
+        int id PK
+        string name
+        string email UK
+        string password_hash
+        string role
+    }
+
+    SESSIONS {
+        string token_hash PK
+        int user_id FK
+        int expires_at
+    }
+
+    MOVIES {
+        int id PK
+        string title
+        string genre
+        int duration
+        string rating
+        string summary
+        string emoji
+        string accent
+        int active
+        string release_date
+    }
+
+    SHOWTIMES {
+        int id PK
+        int movie_id FK
+        string hall
+        string show_date
+        string show_time
+        int base_price
+        int active
+    }
+
+    BOOKINGS {
+        int id PK
+        string code UK
+        int user_id FK
+        int showtime_id FK
+        string status
+        int total
+        int discount
+        string promo_code
+        string guest_name
+        string created_at
+    }
+
+    BOOKING_SEATS {
+        int showtime_id PK, FK
+        string seat PK
+        int booking_id FK
+        int price
+    }
+
+    SNACKS {
+        int id PK
+        string name
+        int price
+        string emoji
+    }
+
+    BOOKING_SNACKS {
+        int booking_id PK, FK
+        int snack_id PK, FK
+        int quantity
+        int price
+    }
+
+    FAVORITES {
+        int user_id PK, FK
+        int movie_id PK, FK
+    }
+
+    WATCHLIST {
+        int user_id PK, FK
+        int movie_id PK, FK
+        string created_at
+    }
+
+    REVIEWS {
+        int id PK
+        int user_id FK
+        int movie_id FK
+        int stars
+        string comment
+        string created_at
+    }

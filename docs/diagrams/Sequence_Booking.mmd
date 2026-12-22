@@ -1,26 +1,146 @@
 sequenceDiagram
+    autonumber
+
     actor C as Customer
     participant UI as Browser UI
     participant API as Python API
+    participant AUTH as Authentication
+    participant S as Booking Service
     participant DB as SQLite Database
-    C->>UI: Choose movie and showtime
-    UI->>API: GET /showtimes/{id}/seats
-    API->>DB: Read occupied seats
-    DB-->>API: Occupied seat IDs
-    API-->>UI: Seat map and showtime price
-    C->>UI: Select seats, snacks, promo
-    C->>UI: Confirm demo booking
-    UI->>API: POST /bookings (authenticated)
-    API->>DB: BEGIN IMMEDIATE
-    API->>DB: Read showtime and prices
-    API->>DB: Check seat conflicts
-    alt All seats available
-        API->>DB: Insert booking and seat rows
-        API->>DB: COMMIT
-        API-->>UI: 201 booking code and total
-        UI-->>C: Show booking in My Bookings
-    else Seat already occupied
-        API->>DB: ROLLBACK
-        API-->>UI: 409 seat conflict
-        UI-->>C: Select other seats
+
+    rect rgb(219, 234, 254)
+        Note over C,DB: Movie Discovery and Seat Selection
+
+        C->>UI: Browse and select a movie
+        UI->>API: GET /api/movies
+        API->>S: Retrieve available movies
+        S->>DB: Query active movies
+        DB-->>S: Movie records
+        S-->>API: Movie catalog
+        API-->>UI: JSON response
+
+        C->>UI: Select movie and showtime
+        UI->>API: GET /api/showtimes
+        API->>S: Retrieve showtimes
+        S->>DB: Query available showtimes
+        DB-->>S: Showtime records
+        S-->>API: Showtime list
+        API-->>UI: Display showtimes
+
+        UI->>API: GET /api/showtimes/{id}/seats
+        API->>S: Retrieve seat map
+        S->>DB: Read occupied seats
+        DB-->>S: Occupied seat records
+        S-->>API: Seat map and pricing
+        API-->>UI: Display seat availability
+
+        C->>UI: Select seats, snacks and promo code
+        UI-->>C: Display estimated total
+    end
+
+    rect rgb(220, 252, 231)
+        Note over C,DB: Booking Confirmation
+
+        C->>UI: Confirm simulated booking
+        UI->>API: POST /api/bookings
+        API->>AUTH: Validate session cookie
+        AUTH->>DB: Retrieve valid session and user
+        DB-->>AUTH: Session lookup result
+        AUTH-->>API: Authentication result
+
+        alt User is authenticated
+            API->>S: create_booking(user_id, data)
+            S->>DB: BEGIN IMMEDIATE
+            S->>DB: Read showtime, prices and occupied seats
+            DB-->>S: Current booking data
+            S->>S: Validate seats and calculate final price
+
+            alt Valid request and seats available
+                S->>DB: Insert booking record
+                S->>DB: Insert booking seat records
+                S->>DB: Insert booking snack records
+                S->>DB: COMMIT
+                S-->>API: Booking ID, code and total
+                API-->>UI: 201 Created
+                UI-->>C: Booking confirmation and ticket access
+
+            else Seat conflict
+                S->>DB: ROLLBACK
+                S-->>API: Seat conflict error
+                API-->>UI: 409 Conflict
+                UI-->>C: Choose other seats
+
+            else Invalid booking data
+                S->>DB: ROLLBACK
+                S-->>API: Validation error
+                API-->>UI: Error response
+                UI-->>C: Display validation message
+            end
+
+        else Invalid or expired session
+            API-->>UI: 401 Unauthorized
+            UI-->>C: Sign in to continue
+        end
+    end
+
+    rect rgb(243, 232, 255)
+        Note over C,DB: Booking Rescheduling
+
+        C->>UI: Open My Bookings
+        UI->>API: GET /api/bookings
+        API->>AUTH: Validate session
+        AUTH-->>API: Authenticated user
+        API->>S: Retrieve user bookings
+        S->>DB: Query bookings and related records
+        DB-->>S: Booking history
+        S-->>API: Booking details
+        API-->>UI: Display My Bookings
+
+        C->>UI: Select Reschedule Booking
+        C->>UI: Choose a new showtime and seats
+        UI->>API: GET /api/showtimes/{id}/seats
+        API->>S: Retrieve seat availability
+        S->>DB: Read occupied seats
+        DB-->>S: Occupied seat records
+        S-->>API: Seat map
+        API-->>UI: Display available seats
+
+        C->>UI: Confirm rescheduling
+        UI->>API: POST /api/bookings/{id}/reschedule
+        API->>AUTH: Validate session
+        AUTH-->>API: Authentication result
+
+        alt User is authenticated
+            API->>S: reschedule_booking(user_id, data)
+            S->>DB: BEGIN IMMEDIATE
+            S->>DB: Read original booking and new showtime
+            DB-->>S: Booking and showtime data
+
+            S->>S: Validate ownership, status and future showtimes
+            S->>S: Verify same movie and different showtime
+            S->>DB: Read existing snacks and occupied seats
+            DB-->>S: Pricing and availability data
+            S->>S: Recalculate total and validate new seats
+
+            alt Rescheduling is valid
+                S->>DB: Release old seats
+                S->>DB: Reserve new seats
+                S->>DB: Update snack prices
+                S->>DB: Update original booking
+                S->>DB: COMMIT
+                S-->>API: Updated booking and price difference
+                API-->>UI: Rescheduling success
+                UI-->>C: Display updated booking
+
+            else Validation failure or seat conflict
+                S->>DB: ROLLBACK
+                S-->>API: Rescheduling error
+                API-->>UI: Error response
+                UI-->>C: Original booking remains unchanged
+            end
+
+        else Invalid or expired session
+            API-->>UI: 401 Unauthorized
+            UI-->>C: Sign in to continue
+        end
     end

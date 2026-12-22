@@ -1,55 +1,128 @@
 classDiagram
+    direction TB
+
     class User {
-      +int id
-      +str name
-      +str email
-      +str role
-      +register()
-      +login()
+        +int id
+        +str name
+        +str email
+        -str password_hash
+        +str role
+        +register()
+        +login()
+        +logout()
+        +updateProfile()
+        +changePassword()
     }
+
+    class Session {
+        -str token_hash
+        +int user_id
+        +int expires_at
+    }
+
     class Movie {
-      +int id
-      +str title
-      +str genre
-      +int duration
+        +int id
+        +str title
+        +str genre
+        +int duration
+        +str rating
+        +str summary
+        +str emoji
+        +str accent
+        +bool active
+        +str release_date
     }
+
     class Showtime {
-      +int id
-      +str hall
-      +date show_date
-      +str show_time
-      +int base_price
+        +int id
+        +int movie_id
+        +str hall
+        +str show_date
+        +str show_time
+        +int base_price
+        +bool active
     }
+
     class Booking {
-      +int id
-      +str code
-      +str status
-      +int total
-      +confirm()
-      +cancel()
+        +int id
+        +str code
+        +int user_id
+        +int showtime_id
+        +str status
+        +int total
+        +int discount
+        +str promo_code
+        +str guest_name
+        +str created_at
+        +confirm()
+        +cancel()
+        +reschedule()
+        +generateQRTicket()
     }
+
     class BookingSeat {
-      +str seat
-      +int price
+        +int showtime_id
+        +str seat
+        +int booking_id
+        +int price
     }
+
     class Snack {
-      +int id
-      +str name
-      +int price
+        +int id
+        +str name
+        +int price
+        +str emoji
     }
+
     class BookingSnack {
-      +int quantity
-      +int price
+        +int booking_id
+        +int snack_id
+        +int quantity
+        +int price
     }
+
+    class Favorite {
+        +int user_id
+        +int movie_id
+    }
+
+    class Watchlist {
+        +int user_id
+        +int movie_id
+        +str created_at
+    }
+
     class Review {
-      +int stars
-      +str comment
+        +int id
+        +int user_id
+        +int movie_id
+        +int stars
+        +str comment
+        +str created_at
     }
-    User "1" --> "0..*" Booking : places
-    User "1" --> "0..*" Review : writes
-    Movie "1" --> "0..*" Showtime : schedules
-    Movie "1" --> "0..*" Review : receives
-    Showtime "1" --> "0..*" Booking : contains
-    Booking "1" *-- "1..8" BookingSeat : allocates
+
+    User "1" -- "0..*" Session : authenticates
+    User "1" -- "0..*" Booking : places
+    User "1" -- "0..*" Favorite : saves
+    User "1" -- "0..*" Watchlist : maintains
+    User "1" -- "0..*" Review : writes
+
+    Movie "1" -- "0..*" Showtime : schedules
+    Movie "1" -- "0..*" Favorite : referenced by
+    Movie "1" -- "0..*" Watchlist : referenced by
+    Movie "1" -- "0..*" Review : receives
+
+    Showtime "1" -- "0..*" Booking : receives
+    Showtime "1" -- "0..*" BookingSeat : reserves
+
+    Booking "1" *-- "0..*" BookingSeat : allocates
     Booking "1" *-- "0..*" BookingSnack : includes
-    BookingSnack "*" --> "1" Snack : references
+
+    Snack "1" -- "0..*" BookingSnack : referenced by
+
+    note for User "Roles: customer or admin"
+    note for BookingSeat "Unique allocation per showtime and seat"
+    note for Favorite "Unique user and movie pair"
+    note for Watchlist "Unique user and movie pair"
+    note for Review "One review per user and movie"
+    note for Booking "Supports confirmation, cancellation and rescheduling"
