@@ -1,19 +1,59 @@
 flowchart LR
     V["Visitor"]
     C["Customer"]
-    A["Admin"]
-    subgraph CineVerse["CineVerse Cinema Booking System"]
-      U1([Browse and search movies])
-      U2([View movie details and showtimes])
-      U3([View available seats])
-      U4([Register or sign in])
-      U5([Reserve seats and confirm demo booking])
-      U6([Print ticket QR])
-      U7([View and cancel bookings])
-      U8([Manage favorites and reviews])
-      U9([Add movies and showtimes])
-      U10([View booking analytics])
+    A["Administrator"]
+
+    subgraph CV["CineVerse Cinema Booking System"]
+        subgraph Discovery["Movie Discovery"]
+            U1([Browse movie catalog])
+            U2([Search and filter movies])
+            U3([View movie details])
+            U4([View available showtimes])
+            U5([View seat availability])
+        end
+
+        subgraph Authentication["Authentication and Profile"]
+            U6([Register account])
+            U7([Sign in])
+            U8([Sign out])
+            U9([Update customer profile])
+            U10([Change password])
+        end
+
+        subgraph Booking["Cinema Booking"]
+            U11([Explore 3D cinema])
+            U12([Select or deselect seats])
+            U13([View ticket pricing])
+            U14([Select snacks and apply promo code])
+            U15([Confirm simulated booking])
+            U16([View booking history])
+            U17([View and print QR ticket])
+            U18([Cancel booking])
+            U19([Reschedule booking])
+        end
+
+        subgraph Personalization["Personalized Experience"]
+            U20([Manage favorite movies])
+            U21([Manage personal watchlist])
+            U22([Submit movie reviews])
+        end
+
+        subgraph Administration["Administration"]
+            U23([Access admin dashboard])
+            U24([Manage movies])
+            U25([Manage showtimes])
+            U26([View booking and revenue analytics])
+            U27([View cinema occupancy statistics])
+        end
     end
-    V --> U1 & U2 & U3 & U4
-    C --> U1 & U2 & U3 & U5 & U6 & U7 & U8
-    A --> U9 & U10
+
+    V --- U1 & U2 & U3 & U4 & U5 & U6 & U7
+
+    C --- U1 & U2 & U3 & U4 & U5
+    C --- U7 & U8 & U9 & U10
+    C --- U11 & U12 & U13 & U14 & U15
+    C --- U16 & U17 & U18 & U19
+    C --- U20 & U21 & U22
+
+    A --- U7 & U8
+    A --- U23 & U24 & U25 & U26 & U27
